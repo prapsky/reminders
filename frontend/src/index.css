@@ -41,12 +41,18 @@ h1 {
 }
 
 .card {
-  margin-top: calc(var(--space) * 2);
+  /* Below too: the inline button that follows a card has no margin of its own. Block margins collapse. */
+  margin-block: calc(var(--space) * 2);
   padding: calc(var(--space) * 3);
   border-radius: var(--radius-card);
   background: var(--color-card);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
   overflow-wrap: anywhere;
+}
+
+/* The page's own padding is enough under its last card. */
+main > .card:last-child {
+  margin-bottom: 0;
 }
 
 .card > :first-child {
