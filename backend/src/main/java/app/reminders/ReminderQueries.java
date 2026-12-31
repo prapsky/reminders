@@ -1,5 +1,7 @@
 package app.reminders;
 
+import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.Map;
 
 /** Every statement on the reminders table, without a database. */
@@ -19,6 +21,18 @@ final class ReminderQueries {
     record Query(String sql, Map<String, Object> params) {}
 
     private ReminderQueries() {}
+
+    static Query insert(long userId, ReminderInput input) {
+        var params = new HashMap<String, Object>(); // the description may be null
+        params.put("userId", userId);
+        params.put("title", input.title());
+        params.put("description", input.description());
+        params.put("dueAt", input.dueAt().atOffset(ZoneOffset.UTC));
+        return new Query(
+                "INSERT INTO " + TABLE + " (" + String.join(", ", USER_ID, TITLE, DESCRIPTION, DUE_AT) + ")"
+                        + " VALUES (:userId, :title, :description, :dueAt) RETURNING " + COLUMNS,
+                params);
+    }
 
     static Query count(long userId) {
         return new Query("SELECT count(*)" + OF_USER, Map.of("userId", userId));

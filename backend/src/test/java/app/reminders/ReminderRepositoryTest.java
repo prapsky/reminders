@@ -66,6 +66,18 @@ class ReminderRepositoryTest {
     }
 
     @Test
+    void aCreatedReminderIsReturnedAsStored() {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+
+        var plain = reminders.create(ani, new ReminderInput("Pay rent", null, due));
+        var described = reminders.create(ani, new ReminderInput("Call Mum", "Sunday", due));
+
+        assertThat(plain).isEqualTo(new Reminder(1, "Pay rent", null, due));
+        assertThat(described).isEqualTo(new Reminder(2, "Call Mum", "Sunday", due));
+        assertThat(reminders.list(ani, new Paging(100, 0))).containsExactly(plain, described);
+    }
+
+    @Test
     void theLongestTextsFitAlsoOutsideTheBasicPlane() {
         String key = "\uD83D\uDD11"; // one code point, two UTF-16 units
 

@@ -24,6 +24,10 @@ class ReminderRepository {
         return db.sql(query.sql()).params(query.params());
     }
 
+    Reminder create(long userId, ReminderInput input) {
+        return prepare(ReminderQueries.insert(userId, input)).query(TO_REMINDER).single();
+    }
+
     long count(long userId) {
         return prepare(ReminderQueries.count(userId)).query(Long.class).single();
     }

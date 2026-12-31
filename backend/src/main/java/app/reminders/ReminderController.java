@@ -1,12 +1,17 @@
 package app.reminders;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -56,9 +61,21 @@ class ReminderController {
     record ListResponse(List<ReminderResponse> data, Meta meta) {}
 
     private final ReminderListService reminders;
+    private final ReminderRepository repository;
+    private final Clock clock;
 
-    ReminderController(ReminderListService reminders) {
+    ReminderController(ReminderListService reminders, ReminderRepository repository, Clock clock) {
         this.reminders = reminders;
+        this.repository = repository;
+        this.clock = clock;
+    }
+
+    /** One write and no rule beyond the field checks, so there is no service in between. */
+    @PostMapping("/api/reminders")
+    @ResponseStatus(HttpStatus.CREATED)
+    ReminderResponse create(
+            @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, @RequestBody ReminderRequest body) {
+        return ReminderResponse.from(repository.create(user.id(), body.toInput(clock.instant())));
     }
 
     @GetMapping("/api/reminders")

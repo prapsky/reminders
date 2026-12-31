@@ -2,6 +2,9 @@ package app.reminders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -16,5 +19,22 @@ class ReminderQueriesTest {
                         "SELECT id, title, description, due_at FROM reminders WHERE user_id = :userId"
                                 + " ORDER BY due_at, id LIMIT :limit OFFSET :offset",
                         Map.of("userId", 7L, "limit", 2, "offset", 4)));
+    }
+
+    @Test
+    void anInsertBindsTheOwnerAndEveryField() {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        var params = new HashMap<String, Object>();
+        params.put("userId", 7L);
+        params.put("title", "Pay rent");
+        params.put("description", null);
+        params.put("dueAt", due.atOffset(ZoneOffset.UTC));
+
+        assertThat(ReminderQueries.insert(7, new ReminderInput("Pay rent", null, due)))
+                .isEqualTo(new ReminderQueries.Query(
+                        "INSERT INTO reminders (user_id, title, description, due_at)"
+                                + " VALUES (:userId, :title, :description, :dueAt)"
+                                + " RETURNING id, title, description, due_at",
+                        params));
     }
 }

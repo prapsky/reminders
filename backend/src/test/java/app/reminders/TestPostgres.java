@@ -4,6 +4,7 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import org.junit.platform.launcher.LauncherSession;
 import org.junit.platform.launcher.LauncherSessionListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -49,7 +50,8 @@ public class TestPostgres implements LauncherSessionListener {
      */
     public static EmbeddedPostgres start(Path data) {
         try {
-            var builder = EmbeddedPostgres.builder();
+            // the default 10 seconds is too short on a loaded computer
+            var builder = EmbeddedPostgres.builder().setPGStartupWait(Duration.ofSeconds(60));
             if (data != null) {
                 builder.setDataDirectory(data.toAbsolutePath()).setCleanDataDirectory(false);
             }

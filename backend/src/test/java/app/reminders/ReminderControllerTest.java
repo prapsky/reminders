@@ -34,6 +34,9 @@ class ReminderControllerTest {
     @MockitoBean
     ReminderListService service;
 
+    @MockitoBean
+    ReminderRepository repository;
+
     @TestBean
     PasswordEncoder passwords; // every case creates an account; PasswordCostTest proves the real cost
 
@@ -107,6 +110,48 @@ class ReminderControllerTest {
         when(service.list(anyLong(), any())).thenThrow(new IllegalStateException("secret cause"));
 
         var response = ani.get("/api/reminders");
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+    }
+
+    private static final String PAY_RENT = """
+            {"title":" Pay rent ","description":"","date":"2027-01-11","time":"09:00","timeZone":"Asia/Jakarta"}""";
+
+    @Test
+    void theRepositoryGetsTheUserOfTheSessionAndTheTypedInput() throws Exception {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        var input = new ReminderInput("Pay rent", null, due);
+        when(repository.create(1, input)).thenReturn(new Reminder(9, "Stored", "as is", due));
+
+        var response = ani.post("/api/reminders", PAY_RENT);
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(response.body()).isEqualTo(
+                "{\"id\":9,\"title\":\"Stored\",\"description\":\"as is\",\"dueAt\":\"2027-01-11T02:00:00Z\"}");
+        verify(repository).create(1, input);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "\" Pay rent \" | \"\"           | title",
+        "09:00          | 24:00           | time",
+        "2027-01-11     | 2020-01-11      | date",
+        "Asia/Jakarta   | +07:00          | timeZone"
+    })
+    void anInvalidFieldIsNamedAndReachesNothing(String valid, String wrong, String field) throws Exception {
+        var response = ani.post("/api/reminders", PAY_RENT.replace(valid, wrong));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("\"fields\":{\"" + field + "\":");
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void aFailedSaveSaysNothingAboutTheCause() throws Exception {
+        when(repository.create(anyLong(), any())).thenThrow(new IllegalStateException("secret cause"));
+
+        var response = ani.post("/api/reminders", PAY_RENT);
 
         assertThat(response.statusCode()).isEqualTo(500);
         assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");

@@ -223,10 +223,10 @@ public class AccountSteps {
 
     private record Attempt(String email, String password) {}
 
-    private record ApiAnswer(int status) {}
+    record ApiAnswer(int status) {}
 
     /** A request from the phone's own page: its cookies and its CSRF token, as the site sends them. */
-    private static ApiAnswer api(Page site, String method, String path, Map<String, String> body) {
+    static ApiAnswer api(Page site, String method, String path, Map<String, String> body) {
         var answer = (Map<?, ?>) site.evaluate("""
                 async ([method, path, body]) => {
                   const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? ''
