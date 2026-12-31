@@ -235,7 +235,10 @@ test('a push service that never answers ends in a message, not in waiting for ev
   render(<App />)
   await screen.findByText(/Turning on notifications/)
 
-  await act(() => vi.advanceTimersByTimeAsync(90_000))
+  // A first subscription can take 45 seconds: the site must not give up early.
+  await act(() => vi.advanceTimersByTimeAsync(60_000))
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  await act(() => vi.advanceTimersByTimeAsync(30_000))
 
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
 })

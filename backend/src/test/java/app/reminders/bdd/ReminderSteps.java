@@ -35,6 +35,7 @@ public class ReminderSteps {
     private final JdbcClient db;
     private int status; // of the last create request
     private Saved sent; // and what it should have stored
+    private List<Saved> earlier = List.of(); // and what was stored before the form was sent
     private Map<String, String> before; // the stored fields of the reminder a change was sent for
     private String changedField; // and the field it gave a new value
     private Map<String, String> typed; // label to text, as last put into the form
@@ -477,6 +478,7 @@ public class ReminderSteps {
     private void submitNew(String name, String title, String description, String date, String time) {
         var site = openForm(name);
         fill(site, title, description, date, time);
+        earlier = saved();
         save(site);
     }
 
@@ -501,7 +503,9 @@ public class ReminderSteps {
     @Then("the reminder is saved")
     public void theReminderIsSaved() {
         assertThat(status).isEqualTo(201);
-        assertThat(saved()).containsExactly(sent);
+        var expected = new ArrayList<>(earlier);
+        expected.add(sent); // exactly one more, with what was typed
+        assertThat(saved()).containsExactlyInAnyOrderElementsOf(expected);
     }
 
     @Then("the result is {string}")
