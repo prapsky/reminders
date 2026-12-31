@@ -1,6 +1,6 @@
 # 12: sign-up-page
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
 Blocked by: 07, 10
 Requirements: FR-6.2, FR-6.3
