@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import ch.qos.logback.classic.Level;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -153,6 +155,26 @@ class MailerTest {
     private static void reply(PrintWriter out, String line) {
         out.print(line + "\r\n");
         out.flush();
+    }
+
+    @Test
+    void aCatcherThatCannotWriteRefusesTheMailAndLogsOneLineWithoutIt(CapturedOutput output) throws Exception {
+        var library = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger("com.icegreen.greenmail");
+        var level = library.getLevel();
+        library.setLevel(Level.INFO); // the application's default; a test run without Spring logs the protocol too
+        var notAFolder = Files.createFile(folder.resolve("not-a-folder"));
+        try (var broken = TestMail.start(notAFolder)) {
+            var mailer = mailer(broken.port(), MailSettings.Encryption.NONE, "", "");
+
+            assertThatThrownBy(() -> mailer.send(FIRST, "private subject", "private body"))
+                    .isInstanceOf(MailNotSentException.class);
+
+            assertThat(output.toString())
+                    .containsOnlyOnce("A mail could not be delivered: FileAlreadyExistsException")
+                    .doesNotContain(FIRST, "private subject", "private body", "\tat ");
+        } finally {
+            library.setLevel(level);
+        }
     }
 
     @Test

@@ -1,5 +1,10 @@
 package app.reminders;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.LoggerContext;
+import ch.qos.logback.classic.turbo.TurboFilter;
+import ch.qos.logback.core.spi.FilterReply;
 import com.icegreen.greenmail.user.GreenMailUser;
 import com.icegreen.greenmail.user.UserException;
 import com.icegreen.greenmail.util.GreenMail;
@@ -10,6 +15,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.slf4j.LoggerFactory;
+import org.slf4j.Marker;
 
 /**
  * The mail catcher of the local start and the tests: an SMTP server on 127.0.0.1 that takes mail for any address,
@@ -34,6 +41,8 @@ public final class TestMail implements AutoCloseable {
         }
         var users = mail.server.getManagers().getUserManager();
         users.setMessageDeliveryHandler((message, recipient) -> {
+            // here, not at the start: Spring Boot's logging setup, which may come in between, drops filters
+            keepAddressesOutOfTheLog();
             write(folder, recipient.getEmail(), message.getMessage());
             GreenMailUser user = users.getUserByEmail(recipient.getEmail());
             return user != null ? user : users.createUser(recipient.getEmail(), recipient.getEmail(), "unused");
@@ -60,6 +69,36 @@ public final class TestMail implements AutoCloseable {
         System.setProperty("reminders.mail.password", "");
         System.setProperty("reminders.mail.from", "reminders@localhost.localdomain");
     }
+
+    /**
+     * The library reports a failed delivery twice, both times with the recipient's address. The first report becomes
+     * one line with the kind of failure only, the second is dropped. Its other log lines stay.
+     */
+    private static void keepAddressesOutOfTheLog() {
+        var logging = (LoggerContext) LoggerFactory.getILoggerFactory();
+        if (!logging.getTurboFilterList().contains(DELIVERY_REPORTS)) {
+            logging.addTurboFilter(DELIVERY_REPORTS);
+        }
+    }
+
+    private static final TurboFilter DELIVERY_REPORTS = new TurboFilter() {
+        @Override
+        public FilterReply decide(
+                Marker marker, Logger logger, Level level, String format, Object[] params, Throwable thrown) {
+            if (!logger.getName().startsWith("com.icegreen.greenmail.smtp.")
+                    || format == null || !format.startsWith("Can not deliver ")) {
+                return FilterReply.NEUTRAL;
+            }
+            if (params != null && params[params.length - 1] instanceof Throwable failure) {
+                while (failure.getCause() != null) {
+                    failure = failure.getCause();
+                }
+                LoggerFactory.getLogger(TestMail.class)
+                        .error("A mail could not be delivered: {}", failure.getClass().getSimpleName());
+            }
+            return FilterReply.DENY;
+        }
+    };
 
     private static void write(Path folder, String to, MimeMessage mail) throws MessagingException {
         try {
