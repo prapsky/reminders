@@ -59,7 +59,10 @@ public class TestPostgres implements LauncherSessionListener {
     public static EmbeddedPostgres start(Path data) {
         try {
             // the default 10 seconds is too short on a loaded computer
-            var builder = EmbeddedPostgres.builder().setPGStartupWait(Duration.ofSeconds(60));
+            // terse: the server's log never repeats the values of a refused row, such as a phone's keys
+            var builder = EmbeddedPostgres.builder()
+                    .setPGStartupWait(Duration.ofSeconds(60))
+                    .setServerConfig("log_error_verbosity", "terse");
             if (data != null) {
                 builder.setDataDirectory(data.toAbsolutePath()).setCleanDataDirectory(false);
             }
