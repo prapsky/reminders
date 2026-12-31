@@ -1,6 +1,6 @@
 # 12: sign-up-page
 
-Status: claimed
+Status: resolved
 Worker: frontend
 Blocked by: 07, 10
 Requirements: FR-6.2, FR-6.3
@@ -11,4 +11,8 @@ Tests: the page, through the user's actions
 Create-account page, errors at the field, link to sign in.
 
 Done when:
-- [ ] A new user can create an account and sees which field is wrong
+- [x] A new user can create an account and sees which field is wrong
+
+## Answer
+
+Commit `1b7b3d2`. 29 frontend tests and its 6 scenario rows pass. qateam: PASS.

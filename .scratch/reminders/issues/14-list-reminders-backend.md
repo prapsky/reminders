@@ -1,6 +1,6 @@
 # 14: list-reminders-backend
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 11
 Requirements: FR-4.1

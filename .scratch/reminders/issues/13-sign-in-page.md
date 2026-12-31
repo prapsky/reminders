@@ -1,6 +1,6 @@
 # 13: sign-in-page
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
 Blocked by: 07, 11
 Requirements: FR-6.5
