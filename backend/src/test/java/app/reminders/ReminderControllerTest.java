@@ -188,6 +188,7 @@ class ReminderControllerTest {
     void anIdTheDatabaseCannotHoldReachesNothing(String id) throws Exception {
         assertThat(ani.get("/api/reminders/" + id).statusCode()).isEqualTo(404);
         assertThat(ani.put("/api/reminders/" + id, PAY_RENT).statusCode()).isEqualTo(404);
+        assertThat(ani.delete("/api/reminders/" + id).statusCode()).isEqualTo(404);
         verifyNoInteractions(repository);
     }
 
@@ -205,6 +206,35 @@ class ReminderControllerTest {
         when(repository.update(anyLong(), anyLong(), any())).thenThrow(new IllegalStateException("secret cause"));
 
         var response = ani.put("/api/reminders/9", PAY_RENT);
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+    }
+
+    @Test
+    void aDeleteGetsTheUserOfTheSessionAndTheIdOfThePath() throws Exception {
+        when(repository.delete(1, 9)).thenReturn(true);
+
+        var response = ani.delete("/api/reminders/9?userId=2");
+
+        assertThat(response.statusCode()).isEqualTo(204);
+        assertThat(response.body()).isEmpty();
+        verify(repository).delete(1, 9);
+    }
+
+    @Test
+    void aDeleteThatHitsNoRowIsNotFound() throws Exception {
+        var response = ani.delete("/api/reminders/9");
+
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(response.body()).isEqualTo("{\"error\":\"not_found\",\"fields\":{}}");
+    }
+
+    @Test
+    void aFailedDeleteSaysNothingAboutTheCause() throws Exception {
+        when(repository.delete(anyLong(), anyLong())).thenThrow(new IllegalStateException("secret cause"));
+
+        var response = ani.delete("/api/reminders/9");
 
         assertThat(response.statusCode()).isEqualTo(500);
         assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");

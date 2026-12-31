@@ -54,6 +54,12 @@ final class ReminderQueries {
                 params);
     }
 
+    /** The row is gone for good. No row is hit when the reminder is not this user's. */
+    static Query delete(long userId, long id) {
+        return new Query(
+                "DELETE" + OF_USER + " AND " + ID + " = :id", Map.of("userId", userId, "id", id));
+    }
+
     private static Map<String, Object> values(long userId, ReminderInput input) {
         var params = new HashMap<String, Object>(); // the description may be null
         params.put("userId", userId);

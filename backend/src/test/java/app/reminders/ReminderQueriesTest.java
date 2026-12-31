@@ -63,4 +63,11 @@ class ReminderQueriesTest {
                                 + " RETURNING id, title, description, due_at",
                         params));
     }
+
+    @Test
+    void aDeleteRemovesTheRowOnlyForItsOwner() {
+        assertThat(ReminderQueries.delete(7, 9))
+                .isEqualTo(new ReminderQueries.Query(
+                        "DELETE FROM reminders WHERE user_id = :userId AND id = :id", Map.of("userId", 7L, "id", 9L)));
+    }
 }

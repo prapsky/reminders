@@ -163,4 +163,20 @@ class ReminderRepositoryTest {
         assertThat(reminders.find(ani, mine.id())).contains(new Reminder(mine.id(), "Pay bills", null, later));
         assertThat(reminders.find(budi, budis.id())).contains(budis);
     }
+
+    @Test
+    void oneReminderIsDeletedForGoodOnlyByItsOwner() {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        long budi = user("budi@example.com");
+        var mine = reminders.create(ani, new ReminderInput("Pay rent", null, due));
+        var twin = reminders.create(ani, new ReminderInput("Pay rent", null, due));
+        var budis = reminders.create(budi, new ReminderInput("Pay rent", null, due));
+
+        assertThat(reminders.delete(ani, budis.id())).isFalse();
+        assertThat(reminders.delete(ani, 99)).isFalse();
+        assertThat(reminders.delete(ani, mine.id())).isTrue();
+        assertThat(reminders.delete(ani, mine.id())).isFalse();
+        assertThat(db.sql("SELECT id FROM reminders ORDER BY id").query(Long.class).list())
+                .containsExactly(twin.id(), budis.id());
+    }
 }

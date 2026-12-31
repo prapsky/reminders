@@ -21,7 +21,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.convention.TestBean;
 
-/** GET and PUT /api/reminders/{id} from end to end: real security, real PostgreSQL, a clock that stands still. */
+/** GET, PUT and DELETE /api/reminders/{id} from end to end: real security, real PostgreSQL, a clock that stands still. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ReminderChangeTest {
     @LocalServerPort
@@ -90,12 +90,31 @@ class ReminderChangeTest {
 
         var read = ani.get("/api/reminders/" + id);
         var changed = ani.put("/api/reminders/" + id, CHANGE);
+        var deleted = ani.delete("/api/reminders/" + id);
 
         assertThat(read.statusCode()).isEqualTo(404);
         assertThat(read.body()).isEqualTo(NOT_FOUND);
         assertThat(changed.statusCode()).isEqualTo(404);
         assertThat(changed.body()).isEqualTo(NOT_FOUND);
+        assertThat(deleted.statusCode()).isEqualTo(404);
+        assertThat(deleted.body()).isEqualTo(NOT_FOUND);
         assertThat(rows()).isEqualTo(before);
+    }
+
+    @Test
+    void theOwnerDeletesTheReminderForGood() throws Exception {
+        String budis = budi.get("/api/reminders/2").body();
+
+        var response = ani.delete("/api/reminders/1");
+
+        assertThat(response.statusCode()).isEqualTo(204);
+        assertThat(response.body()).isEmpty();
+        assertThat(db.sql("SELECT id FROM reminders").query(Long.class).list()).containsExactly(2L);
+        assertThat(ani.get("/api/reminders/1").statusCode()).isEqualTo(404);
+        var again = ani.delete("/api/reminders/1");
+        assertThat(again.statusCode()).isEqualTo(404);
+        assertThat(again.body()).isEqualTo(NOT_FOUND);
+        assertThat(budi.get("/api/reminders/2").body()).isEqualTo(budis);
     }
 
     @Test
@@ -150,7 +169,7 @@ class ReminderChangeTest {
     }
 
     @Test
-    void bothNeedASessionAndAChangeNeedsTheCsrfToken() throws Exception {
+    void allNeedASessionAndEveryWriteNeedsTheCsrfToken() throws Exception {
         String before = rows();
         var visitor = new SignedInClient(port, "SESSION=none");
 
@@ -161,10 +180,18 @@ class ReminderChangeTest {
                         .PUT(HttpRequest.BodyPublishers.ofString(CHANGE))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
+        var deleteWithoutToken = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/reminders/1"))
+                        .header("Cookie", ani.sessionCookie())
+                        .DELETE()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
 
         assertThat(visitor.get("/api/reminders/1").statusCode()).isEqualTo(401);
         assertThat(visitor.put("/api/reminders/1", CHANGE).statusCode()).isEqualTo(401);
+        assertThat(visitor.delete("/api/reminders/1").statusCode()).isEqualTo(401);
         assertThat(noToken.statusCode()).isEqualTo(403);
+        assertThat(deleteWithoutToken.statusCode()).isEqualTo(403);
         assertThat(rows()).isEqualTo(before);
     }
 }

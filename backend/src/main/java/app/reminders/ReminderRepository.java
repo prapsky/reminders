@@ -45,4 +45,9 @@ class ReminderRepository {
     Optional<Reminder> update(long userId, long id, ReminderInput input) {
         return prepare(ReminderQueries.update(userId, id, input)).query(TO_REMINDER).optional();
     }
+
+    /** false = this user has no such reminder. */
+    boolean delete(long userId, long id) {
+        return prepare(ReminderQueries.delete(userId, id)).update() > 0;
+    }
 }

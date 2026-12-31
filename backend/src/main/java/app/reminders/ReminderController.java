@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -113,6 +114,14 @@ class ReminderController {
         return repository.update(user.id(), reminderId(id), input)
                 .map(ReminderResponse::from)
                 .orElseThrow(ApiException::notFound);
+    }
+
+    @DeleteMapping("/api/reminders/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, @PathVariable String id) {
+        if (!repository.delete(user.id(), reminderId(id))) {
+            throw ApiException.notFound();
+        }
     }
 
     /** Text that cannot be an id is "not found" like any other id, not a 400. */

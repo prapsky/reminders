@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.IntSupplier;
 import java.util.regex.Pattern;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -37,6 +38,9 @@ public class ReminderSteps {
     private String changedField; // and the field it gave a new value
     private Map<String, String> typed; // label to text, as last put into the form
     private boolean savingBroken;
+    private long twin; // the second of two equal reminders, the one that gets deleted
+    private int refusal; // the status that should have refused the last request
+    private List<Map<String, Object>> stored; // every reminder row before that request
 
     public ReminderSteps(Phones phones, JdbcClient db) {
         this.phones = phones;
@@ -250,6 +254,94 @@ public class ReminderSteps {
     @When("{word} closes the site and opens it again")
     public void closesTheSiteAndOpensItAgain(String name) {
         phones.reopen(name);
+    }
+
+    @Given("{word} has another reminder {string} for {string}")
+    public void hasAnotherReminderFor(String name, String title, String due) {
+        hasAReminderFor(name, title, due);
+        var ids = idsOf(title);
+        assertThat(ids).hasSize(2);
+        twin = ids.get(1);
+    }
+
+    // shortcut: a request from the phone; ticket 21 adds the delete button and its confirmation
+    @When("{word} deletes one of them and confirms")
+    public void deletesOneOfThem(String name) {
+        status = AccountSteps.api(phones.of(name), "DELETE", "/api/reminders/" + twin, null).status();
+    }
+
+    @Then("exactly {int} reminder {string} is in {word}'s list")
+    public void exactlySoManyRemindersAreInTheList(int count, String title, String name) {
+        assertThat(status).isEqualTo(204);
+        assertThat(idsOf(title)).hasSize(count).doesNotContain(twin); // the other one stayed
+        var site = phones.of(name);
+        site.navigate("/");
+        assertThat(row(site, title)).hasCount(count);
+    }
+
+    private List<Long> idsOf(String title) {
+        return db.sql("SELECT id FROM reminders WHERE title = ? ORDER BY id").param(title).query(Long.class).list();
+    }
+
+    @Given("a visitor is not signed in")
+    public void aVisitorIsNotSignedIn() {
+        hasAReminderFor("Ani", "Pay rent", "2027-01-11 09:00"); // something a visitor could reach for
+        var site = phones.open("visitor", phones.zone()); // loaded, so a refusal is not about the CSRF token
+        assertThat(AccountSteps.api(site, "GET", "/api/account", null).status())
+                .isEqualTo(401);
+    }
+
+    @When("the visitor sends a request to {}")
+    public void theVisitorSendsARequestTo(String action) {
+        var one = "/api/reminders/" + idsOf("Pay rent").getFirst();
+        var site = phones.of("visitor");
+        refusedRequest(401, () -> switch (action) {
+            case "see the list" -> AccountSteps.api(site, "GET", "/api/reminders", null).status();
+            case "create a reminder" -> AccountSteps.api(site, "POST", "/api/reminders", otherValues(site)).status();
+            case "change a reminder" -> AccountSteps.api(site, "PUT", one, otherValues(site)).status();
+            case "delete a reminder" -> AccountSteps.api(site, "DELETE", one, null).status();
+            default -> throw new IllegalArgumentException(action);
+        });
+    }
+
+    @When("{word} sends a request to {word} {string}")
+    public void sendsARequestAbout(String name, String action, String title) {
+        var one = "/api/reminders/" + idsOf(title).getFirst();
+        var site = phones.of(name);
+        refusedRequest(404, () -> switch (action) {
+            case "see" -> AccountSteps.api(site, "GET", one, null).status();
+            case "change" -> AccountSteps.api(site, "PUT", one, otherValues(site)).status();
+            case "delete" -> AccountSteps.api(site, "DELETE", one, null).status();
+            default -> throw new IllegalArgumentException(action);
+        });
+    }
+
+    @Then("the server rejects the request")
+    public void theServerRejectsTheRequest() {
+        assertThat(status).isEqualTo(refusal);
+        assertThat(rows()).isEqualTo(stored);
+    }
+
+    @Then("{string} is unchanged")
+    public void isUnchanged(String title) {
+        assertThat(rows()).isEqualTo(stored).anySatisfy(
+                row -> assertThat(row).containsEntry("title", title));
+    }
+
+    private void refusedRequest(int expected, IntSupplier request) {
+        refusal = expected;
+        stored = rows();
+        status = request.getAsInt();
+    }
+
+    private List<Map<String, Object>> rows() {
+        return db.sql("SELECT * FROM reminders ORDER BY id").query().listOfRows();
+    }
+
+    /** A valid body that differs from every stored reminder, so that only the refusal keeps the data as it was. */
+    private static Map<String, String> otherValues(Page site) {
+        return Map.of("title", "Changed", "description", "Changed", "date", "2027-01-12", "time", "10:30",
+                "timeZone", zoneOf(site));
     }
 
     private Page openForm(String name) {
