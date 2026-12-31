@@ -2,11 +2,13 @@
 
 Based on `PRD.md` (approved 2026-12-31, sign-in revised the same day). Test cases are in `reminders.feature`.
 
-A task is finished when everything under "Done when" is true and its test cases pass.
+The work is split into 14 groups with 37 small tasks. Do one small task at a time.
 
-## Overview
+A group is finished when all its small tasks are finished, everything under "Done when" is true, and its test cases pass.
 
-| No. | Task name | Result | Needs first |
+## Groups
+
+| No. | Group name | Result | Needs first |
 |-----|-----------|--------|-------------|
 | 1 | `phone-test` | We know notifications work on real phones | – |
 | 2 | `project-setup` | An empty site is online and can run tests | `phone-test` |
@@ -23,9 +25,15 @@ A task is finished when everything under "Done when" is true and its test cases 
 | 13 | `real-phone-check` | Everything works on real phones | `delete-account`, `reset-password` |
 | 14 | `one-week-trial` | The site is ready for more users | `load-test`, `real-phone-check` |
 
-## Task details
+## Small tasks
 
 ### 1. `phone-test`
+
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 1.1 | `phone-test-page` | The test page is built (on the `phone-test` branch) | – |
+| 1.2 | `phone-test-iphone` | The notification arrives on a real iPhone while the site is closed | `phone-test-page` |
+| 1.3 | `phone-test-android` | The notification arrives on a real Android phone while the site is closed | `phone-test-page` |
 
 Build a small throwaway page to test the riskiest part first: notifications.
 
@@ -35,6 +43,15 @@ If it fails on either phone, stop and update the PRD before continuing.
 
 ### 2. `project-setup`
 
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 2.1 | `choose-hosting` | The hosting is chosen and written down | `phone-test-iphone`, `phone-test-android` |
+| 2.2 | `backend-setup` | An empty Spring Boot backend starts and answers one request | `phone-test-iphone`, `phone-test-android` |
+| 2.3 | `database-setup` | The backend is connected to PostgreSQL | `backend-setup` |
+| 2.4 | `frontend-setup` | An empty React.js page shows a reply from the backend | `backend-setup` |
+| 2.5 | `test-setup` | One command runs `reminders.feature` | `database-setup` |
+| 2.6 | `first-deploy` | The empty site opens on a phone through an HTTPS link | `choose-hosting`, `database-setup`, `frontend-setup` |
+
 Done when:
 - The hosting is chosen and written down.
 - The Spring Boot backend is connected to a PostgreSQL database.
@@ -42,6 +59,13 @@ Done when:
 - The test cases in `reminders.feature` can be run with one command, even if they do not pass yet.
 
 ### 3. `email-sign-in`
+
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 3.1 | `sign-up-backend` | The server checks the rules, stores the password as a secure hash, and allows one account per email | `database-setup`, `test-setup` |
+| 3.2 | `sign-in-backend` | The server handles sign-in and sign-out, makes the user wait after repeated failures, and rejects visitors who are not signed in | `sign-up-backend` |
+| 3.3 | `sign-up-page` | A new user can create an account and sees which field is wrong | `frontend-setup`, `sign-up-backend` |
+| 3.4 | `sign-in-page` | A user can sign in and sign out, and sees a clear message after a mistake | `frontend-setup`, `sign-in-backend` |
 
 PRD: FR-6
 
@@ -57,6 +81,11 @@ Done when:
 
 ### 4. `list-reminders`
 
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 4.1 | `list-reminders-backend` | The server returns only the user's own reminders, earliest first | `sign-in-backend` |
+| 4.2 | `list-reminders-page` | The page shows the list in the phone's time zone, marks past reminders, and has a message for an empty list | `sign-in-page`, `list-reminders-backend` |
+
 PRD: FR-4. Use sample reminders in the database until `create-reminder` is finished.
 
 Done when:
@@ -68,6 +97,11 @@ Done when:
 
 ### 5. `create-reminder`
 
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 5.1 | `create-reminder-backend` | The server checks all field rules and saves the reminder | `list-reminders-backend` |
+| 5.2 | `create-reminder-page` | The form shows which field is wrong and keeps the text if saving fails | `list-reminders-page`, `create-reminder-backend` |
+
 PRD: FR-1 and section 4 (Fields)
 
 Done when:
@@ -76,6 +110,11 @@ Done when:
 - If saving fails, the user sees an error and keeps what they typed.
 
 ### 6. `change-reminder`
+
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 6.1 | `change-reminder-backend` | The server saves valid changes, only to the user's own reminders | `create-reminder-backend` |
+| 6.2 | `change-reminder-page` | The form opens with the current values, and cancelling changes nothing | `create-reminder-page`, `change-reminder-backend` |
 
 PRD: FR-2
 
@@ -89,6 +128,11 @@ The notification part of FR-2 is in `send-notifications`.
 
 ### 7. `delete-reminder`
 
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 7.1 | `delete-reminder-backend` | The server permanently deletes only the user's own reminders | `create-reminder-backend` |
+| 7.2 | `delete-reminder-page` | The user must confirm before a reminder is deleted | `list-reminders-page`, `delete-reminder-backend` |
+
 PRD: FR-3
 
 Done when:
@@ -99,6 +143,12 @@ The notification part of FR-3 is in `send-notifications`.
 
 ### 8. `notification-permission`
 
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 8.1 | `save-phone-backend` | The server remembers which phones to notify for each user | `sign-in-backend` |
+| 8.2 | `allow-notifications-page` | The site asks for permission, and warns the user if it is refused or not supported | `create-reminder-page`, `save-phone-backend` |
+| 8.3 | `iphone-home-screen-guide` | The site explains how to add it to the iPhone Home Screen | `allow-notifications-page` |
+
 PRD: FR-5
 
 Done when:
@@ -107,6 +157,12 @@ Done when:
 - On iPhone, the site explains how to add it to the Home Screen.
 
 ### 9. `send-notifications`
+
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 9.1 | `show-notification` | The phone shows the title, and the description if there is one | `allow-notifications-page` |
+| 9.2 | `send-due-reminders` | The server sends each due reminder within 1 minute, once to each allowed phone, also after a time zone change | `create-reminder-backend`, `show-notification` |
+| 9.3 | `stop-old-notifications` | No notification comes for an old time, a deleted reminder or a signed-out phone | `send-due-reminders`, `change-reminder-backend`, `delete-reminder-backend` |
 
 PRD: FR-5, and the notification parts of FR-2, FR-3 and FR-6
 
@@ -120,6 +176,11 @@ Done when:
 
 ### 10. `delete-account`
 
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 10.1 | `delete-account-backend` | The account, its reminders and its phones are permanently deleted, and nothing more is sent | `stop-old-notifications` |
+| 10.2 | `delete-account-page` | A user can delete their account on the site | `sign-in-page`, `delete-account-backend` |
+
 PRD: FR-6
 
 Done when:
@@ -127,6 +188,12 @@ Done when:
 - No more notifications are sent for that account.
 
 ### 11. `reset-password`
+
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 11.1 | `choose-email-service` | The email service is chosen, and a test email arrives | `backend-setup` |
+| 11.2 | `reset-password-backend` | The link works once, for 1 hour; a reset stops the old password and signs the user out on every phone | `sign-in-backend`, `stop-old-notifications`, `choose-email-service` |
+| 11.3 | `reset-password-page` | A user can ask for a link and set a new password; the message is the same for every email address | `sign-in-page`, `reset-password-backend` |
 
 PRD: FR-6
 
@@ -139,6 +206,11 @@ Done when:
 
 ### 12. `load-test`
 
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 12.1 | `load-test-data` | A script makes 10,000 test users with reminders for the same minute, and a fake notification service | `stop-old-notifications` |
+| 12.2 | `load-test-run` | All 10,000 are sent exactly once, within 1 minute | `load-test-data` |
+
 PRD: General and section 7
 
 Done when 10,000 reminders due in the same minute are each sent exactly once, within 1 minute.
@@ -147,11 +219,20 @@ Use test phones or a fake notification service, not real users.
 
 ### 13. `real-phone-check`
 
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 13.1 | `iphone-check` | All `@real-phone` test cases for iPhone pass in Safari and from the Home Screen | every task in groups 3–11 |
+| 13.2 | `android-check` | All `@real-phone` test cases for Android pass in Chrome | every task in groups 3–11 |
+
 PRD: FR-5, FR-6 and General
 
 Done when all test cases tagged `@real-phone` pass in Safari on iPhone and Chrome on Android.
 
 ### 14. `one-week-trial`
+
+| No. | Small task | Finished when | Needs first |
+|-----|------------|---------------|-------------|
+| 14.1 | `one-week-trial` | No reminder is missed or repeated in one week with a small group | `load-test-run`, `iphone-check`, `android-check` |
 
 PRD: section 7
 
