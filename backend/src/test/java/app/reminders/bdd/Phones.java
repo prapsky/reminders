@@ -3,17 +3,19 @@ package app.reminders.bdd;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import io.cucumber.java.After;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.env.Environment;
 
 /**
- * The phones of one scenario, and its time. Steps take this class in their constructor. A phone is a fresh
+ * The people and phones of one scenario, and its time. Steps take this class in their constructor. A phone is a fresh
  * browser context in the installed Google Chrome: own cookies, phone size, own time zone.
  */
 public class Phones {
@@ -23,6 +25,9 @@ public class Phones {
     private final TestClock clock;
     private final Environment environment;
     private final List<BrowserContext> contexts = new ArrayList<>();
+    // the site, open on each named person's phone
+    private final Map<String, Page> sites = new LinkedHashMap<>();
+    private Page latest;
     private ZoneId zone;
 
     public Phones(TestClock clock, Environment environment) {
@@ -44,10 +49,38 @@ public class Phones {
         return context;
     }
 
+    /** This person's new phone with the site open and loaded. */
+    Page open(String name, ZoneId phoneZone) {
+        latest = newPhone(phoneZone).newPage();
+        latest.navigate("/");
+        latest.getByText("Server status: ok").waitFor(); // loaded, so the CSRF cookie is there
+        sites.put(name, latest);
+        return latest;
+    }
+
+    /** The site on this person's phone. */
+    Page of(String name) {
+        var site = sites.get(name);
+        if (site == null) {
+            throw new IllegalStateException(name + " has no phone in this scenario");
+        }
+        return site;
+    }
+
+    /** "That phone": the one opened last. */
+    Page latest() {
+        return latest;
+    }
+
     /** Server and every phone, those opened later too. */
     public void setTime(Instant instant) {
         clock.set(instant);
         contexts.forEach(c -> c.clock().setFixedTime(instant.toEpochMilli()));
+    }
+
+    /** The time of server and phones. */
+    Instant now() {
+        return clock.instant();
     }
 
     /** The zone that times in the feature file are written in: the one the first step names. */
