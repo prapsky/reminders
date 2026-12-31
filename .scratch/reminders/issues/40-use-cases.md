@@ -15,11 +15,11 @@ Bring all endpoints to `handler-layer` and `list-endpoint-flow` of tech-harness 
 - Each request type has one `toInput` that does all its checks.
 - Services know no HTTP: they throw named errors, and one place maps those to status codes.
 
-First, in a commit of its own: `PhoneLogTest` fails now and then. The test database's own log prints the refused row ("Failing row contains") on another thread, before or after the test looks. The application's log is clean. Start that database with `log_error_verbosity=terse`, for the tests and the local start, and let the test wait for the database's line, so that it proves this every time.
+First, in a commit of its own: `PhoneLogTest` fails now and then. In a failing run the only place with the secrets is the test database's own log ("Failing row contains"), which some test processes print and others do not; why is not known. The application's own lines are clean. Start that database with `log_error_verbosity=terse`, for the tests and the local start, so that it never writes the values, and check the setting itself in a test, because its log lines cannot be relied on to appear.
 
 Done when:
 - [ ] No controller names a repository, and no service names an HTTP status or a request
 - [ ] Each controller is tested with a fake use case: exact input, and not called for invalid input
 - [ ] Page and total come from one repository function in one snapshot
 - [ ] The API behaves as before: the existing HTTP tests pass without a changed expectation
-- [ ] `PhoneLogTest` waits for the database's own log line and no phone secret is in it
+- [ ] The test and local databases run with `log_error_verbosity=terse`, a test proves it, and `PhoneLogTest` keeps all its checks
