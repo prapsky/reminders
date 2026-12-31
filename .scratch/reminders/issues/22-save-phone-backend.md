@@ -1,6 +1,6 @@
 # 22: save-phone-backend
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 11
 Requirements: None

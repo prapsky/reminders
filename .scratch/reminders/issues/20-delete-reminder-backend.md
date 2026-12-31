@@ -1,6 +1,6 @@
 # 20: delete-reminder-backend
 
-Status: claimed
+Status: resolved
 Worker: backend
 Blocked by: 16, 18
 Requirements: FR-3.3, FR-6.12
@@ -11,4 +11,8 @@ Tests: HTTP API against real PostgreSQL
 `DELETE /api/reminders/{id}`, permanent, own reminders only.
 
 Done when:
-- [ ] The server permanently deletes only the user's own reminders
+- [x] The server permanently deletes only the user's own reminders
+
+## Answer
+
+Commit `1c27200`. 228 backend tests and its 3 scenarios (8 cases) pass. qateam: PASS.
