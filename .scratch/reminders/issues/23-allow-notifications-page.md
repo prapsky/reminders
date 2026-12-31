@@ -1,6 +1,6 @@
 # 23: allow-notifications-page
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
 Blocked by: 17, 22
 Requirements: FR-5.6

@@ -1,6 +1,6 @@
 # 30: choose-email-service
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 06
 Requirements: G-3
