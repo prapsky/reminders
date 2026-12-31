@@ -1,6 +1,6 @@
 # 13: sign-in-page
 
-Status: claimed
+Status: resolved
 Worker: frontend
 Blocked by: 07, 11
 Requirements: FR-6.5
@@ -11,4 +11,8 @@ Tests: the page, through the user's actions
 Sign-in page and sign-out button; the wait message for 429; signed-out visitors always land here.
 
 Done when:
-- [ ] A user can sign in and sign out, and sees a clear message after a mistake
+- [x] A user can sign in and sign out, and sees a clear message after a mistake
+
+## Answer
+
+Commit `e2d256e`, scenarios `9e8d990`. 52 frontend tests and its 2 scenario rows pass. qateam: PASS.

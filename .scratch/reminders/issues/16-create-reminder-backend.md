@@ -1,6 +1,6 @@
 # 16: create-reminder-backend
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 14
 Requirements: F-1, F-2, F-3, F-4, F-5, G-1

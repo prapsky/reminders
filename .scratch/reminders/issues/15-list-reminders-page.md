@@ -1,10 +1,10 @@
 # 15: list-reminders-page
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
 Blocked by: 13, 14
 Requirements: FR-4.2, FR-4.3, F-6
-Scenarios: There are no reminders; A due reminder stays in the list, marked as past; Create an account; A returning user sees their reminders
+Scenarios: The earliest reminder comes first; Another user's reminders are not in the list; There are no reminders; A due reminder stays in the list, marked as past; Create an account; A returning user sees their reminders
 Folders: frontend/
 Tests: the page, through the user's actions
 
