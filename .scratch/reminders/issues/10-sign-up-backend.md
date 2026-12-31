@@ -1,6 +1,6 @@
 # 10: sign-up-backend
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 06, 08
 Requirements: FR-6.4, FR-6.10
