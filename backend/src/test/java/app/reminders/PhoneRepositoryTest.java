@@ -81,7 +81,7 @@ class PhoneRepositoryTest {
     void aSessionThatHasEndedSavesNothingAndReplacesNothing() {
         phones.insert("key-1", phone("a"));
 
-        assertThat(service.save("ended", phone("a"))).isFalse();
+        assertThatThrownBy(() -> service.save("ended", phone("a"))).isInstanceOf(Refusal.SessionEnded.class);
 
         assertThat(stored()).containsExactly("key-1 a");
     }

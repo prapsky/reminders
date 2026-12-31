@@ -10,7 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** Is this the right password for this email? Repeated failures make the caller wait (PLAN.md decision 9). */
 @Service
-class SignInService {
+class SignInService implements SignInUseCase {
     private static final int PER_EMAIL_AND_ADDRESS = 5;
     private static final int PER_ADDRESS = 50; // so that a stranger cannot lock a user out from elsewhere
     private static final Duration WAIT = Duration.ofMinutes(15);
@@ -37,17 +37,20 @@ class SignInService {
         this.noOnesHash = passwords.encode(UUID.randomUUID().toString());
     }
 
-    UserRepository.User check(String email, String password, String address) {
+    @Override
+    public SignedInUser check(Credentials credentials, String address) {
+        String email = credentials.email();
+        String password = credentials.password();
         countAttempt(email, address);
         var user = users.findByEmail(email);
         // an unknown email costs the same time as a wrong password
         boolean right = passwords.matches(password, user.map(UserRepository.User::passwordHash).orElse(noOnesHash));
         if (!right || user.isEmpty()) {
-            throw ApiException.wrongCredentials();
+            throw new Refusal.WrongCredentials();
         }
         failures.forget(address, email);
         failures.uncount(address, ANY_EMAIL); // not forgotten: an own account must not reset the address
-        return user.get();
+        return new SignedInUser(user.get().id(), user.get().email());
     }
 
     /**
@@ -67,7 +70,7 @@ class SignInService {
     private void count(String address, String email, int limit, Instant now) {
         if (!failures.count(address, email, limit, now, now.plus(WAIT))) {
             var left = Duration.between(now, failures.expiresAt(address, email));
-            throw ApiException.tooManyAttempts(left.plusNanos(999_999_999).toSeconds()); // rounded up
+            throw new Refusal.TooManyAttempts(left);
         }
     }
 }

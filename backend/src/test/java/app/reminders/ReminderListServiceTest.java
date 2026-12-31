@@ -2,11 +2,7 @@ package app.reminders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -14,30 +10,34 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ReminderListServiceTest {
-    private final ReminderRepository reminders = mock(ReminderRepository.class);
-    private final ReminderListService service = new ReminderListService(reminders);
+    private final ReminderPageRepository pages = mock(ReminderPageRepository.class);
+    private final ReminderListService service = new ReminderListService(pages);
+    private final List<Reminder> items =
+            List.of(new Reminder(9, "Pay rent", null, Instant.parse("2027-01-11T02:00:00Z")));
 
     @Test
-    void thePageAndTheTotalAreThoseOfTheUser() {
-        var paging = new Paging(2, 4);
-        var items = List.of(new Reminder(9, "Pay rent", null, Instant.parse("2027-01-11T02:00:00Z")));
-        when(reminders.count(7)).thenReturn(5L);
-        when(reminders.list(7, paging)).thenReturn(items);
+    void onePageIsAskedForAndTheReplyShowsTheValuesUsed() {
+        when(pages.findPage(new ListParam(7, new Paging(2, 4))))
+                .thenReturn(new ReminderPageRepository.Page(items, 5));
 
-        assertThat(service.list(7, paging)).isEqualTo(new ReminderListService.ReminderPage(items, 5, paging));
+        assertThat(service.list(new ListRemindersUseCase.Input(7, 2, 4)))
+                .isEqualTo(new ListRemindersUseCase.Output(items, 5, 2, 4));
     }
 
     @Test
-    void noPageIsReadWhenThereIsNothing() {
-        assertThat(service.list(7, new Paging(100, 0)).items()).isEmpty();
-        verify(reminders, never()).list(anyLong(), any());
+    void whatIsNotSentGetsTheDefault() {
+        when(pages.findPage(new ListParam(7, new Paging(100, 0))))
+                .thenReturn(new ReminderPageRepository.Page(List.of(), 0));
+
+        assertThat(service.list(new ListRemindersUseCase.Input(7, null, null)))
+                .isEqualTo(new ListRemindersUseCase.Output(List.of(), 0, 100, 0));
     }
 
     @Test
     void anErrorIsPassedOn() {
         var failure = new IllegalStateException("down");
-        when(reminders.count(7)).thenThrow(failure);
+        when(pages.findPage(new ListParam(7, new Paging(100, 0)))).thenThrow(failure);
 
-        assertThatThrownBy(() -> service.list(7, new Paging(100, 0))).isSameAs(failure);
+        assertThatThrownBy(() -> service.list(new ListRemindersUseCase.Input(7, null, null))).isSameAs(failure);
     }
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -15,6 +16,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** The controller behind real security, with a fake in place of the service. */
+/** The controller behind real security, with a fake in place of the use case. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class PhoneControllerTest {
     @LocalServerPort
@@ -38,7 +40,7 @@ class PhoneControllerTest {
     JdbcClient db;
 
     @MockitoBean
-    PhoneService service;
+    PhoneUseCase phones;
 
     @TestBean
     PasswordEncoder passwords;
@@ -66,18 +68,16 @@ class PhoneControllerTest {
     }
 
     @Test
-    void theServiceGetsTheSessionIdAndTheCheckedSubscription() throws Exception {
-        when(service.save(anyString(), any())).thenReturn(true);
-
+    void theUseCaseGetsTheSessionIdAndTheCheckedSubscription() throws Exception {
         var response = ani.put("/api/phone", BODY);
 
         assertThat(response.statusCode()).isEqualTo(204);
-        verify(service).save(eq(sessionId), eq(new PushSubscription(ENDPOINT, P256DH, AUTH)));
+        verify(phones).save(eq(sessionId), eq(new PushSubscription(ENDPOINT, P256DH, AUTH)));
     }
 
     @Test
     void aSessionThatEndedInTheMeantimeIsSignedOut() throws Exception {
-        when(service.save(anyString(), any())).thenReturn(false);
+        doThrow(new Refusal.SessionEnded()).when(phones).save(anyString(), any());
 
         var response = ani.put("/api/phone", BODY);
 
@@ -95,7 +95,7 @@ class PhoneControllerTest {
         "not json;                           ''",
         "'';                                 ''"
     })
-    void invalidInputNeverReachesTheService(String body, String fields) throws Exception {
+    void invalidInputNeverReachesTheUseCase(String body, String fields) throws Exception {
         var response = ani.put("/api/phone", body);
 
         assertThat(response.statusCode()).isEqualTo(400);
@@ -103,7 +103,7 @@ class PhoneControllerTest {
         for (String field : fields.split(",")) {
             assertThat(response.body()).contains(field);
         }
-        verifyNoInteractions(service);
+        verifyNoInteractions(phones);
     }
 
     @Test
@@ -121,6 +121,27 @@ class PhoneControllerTest {
 
         assertThat(noToken.statusCode()).isEqualTo(403);
         assertThat(signedOut.statusCode()).isEqualTo(401);
-        verifyNoInteractions(service);
+        verifyNoInteractions(phones);
+    }
+
+    @Test
+    void thePushKeyOfTheUseCaseIsReplied() throws Exception {
+        when(phones.publicKey()).thenReturn("key-of-the-use-case");
+
+        var response = ani.get("/api/push-key");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo("{\"publicKey\":\"key-of-the-use-case\"}");
+    }
+
+    @Test
+    void anUnexpectedErrorSaysNothingAboutTheCause() throws Exception {
+        doThrow(new IllegalStateException("secret cause")).when(phones).save(anyString(), any());
+        when(phones.publicKey()).thenThrow(new IllegalStateException("secret cause"));
+
+        for (var response : List.of(ani.put("/api/phone", BODY), ani.get("/api/push-key"))) {
+            assertThat(response.statusCode()).isEqualTo(500);
+            assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+        }
     }
 }

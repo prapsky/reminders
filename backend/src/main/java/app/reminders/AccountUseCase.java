@@ -1,0 +1,10 @@
+package app.reminders;
+
+/** What the controller sees of accounts. */
+interface AccountUseCase {
+    /** Throws {@link Refusal.SessionEnded} when the user is gone. */
+    String email(long userId);
+
+    /** The new user's id. Throws {@link Refusal.EmailTaken}. */
+    long signUp(Credentials credentials);
+}

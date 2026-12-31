@@ -2,9 +2,14 @@ package app.reminders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +32,7 @@ class ReminderRepositoryTest {
     ReminderRepository reminders;
 
     @Autowired
-    ReminderListService service;
+    ReminderPageRepository pages;
 
     private long ani;
 
@@ -121,10 +126,22 @@ class ReminderRepositoryTest {
                 .when(reminders)
                 .count(ani);
 
-        var page = service.list(ani, new Paging(100, 0));
+        var page = pages.findPage(new ListParam(ani, new Paging(100, 0)));
 
         assertThat(page.total()).isEqualTo(1);
         assertThat(page.items()).extracting(Reminder::title).containsExactly("Pay rent");
+    }
+
+    @Test
+    void aPageThatStartsAtOrPastTheTotalIsNotAskedFor() {
+        insert(ani, "Pay rent", null);
+
+        for (int offset : new int[] {1, 5}) {
+            assertThat(pages.findPage(new ListParam(ani, new Paging(100, offset))))
+                    .isEqualTo(new ReminderPageRepository.Page(List.of(), 1));
+        }
+
+        verify(reminders, never()).list(anyLong(), any());
     }
 
     @Test

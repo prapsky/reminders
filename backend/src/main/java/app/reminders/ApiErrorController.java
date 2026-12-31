@@ -36,6 +36,20 @@ class ApiErrorController implements ErrorController {
         response.sendError(e.status.value());
     }
 
+    /** The one place that gives a service's refusal its code. */
+    @ExceptionHandler
+    void refusedByService(Refusal e, HttpServletRequest request, HttpServletResponse response) throws IOException {
+        ApiException as = switch (e) {
+            case Refusal.NotFound _ -> ApiException.notFound();
+            case Refusal.EmailTaken _ -> ApiException.emailTaken();
+            case Refusal.WrongCredentials _ -> ApiException.wrongCredentials();
+            case Refusal.SessionEnded _ -> ApiException.signedOut();
+            case Refusal.TooManyAttempts r ->
+                    ApiException.tooManyAttempts(r.wait.plusNanos(999_999_999).toSeconds()); // rounded up
+        };
+        refused(as, request, response);
+    }
+
     /** A body that cannot be read. Spring would log the parser's message, which quotes the body, password and all. */
     @ExceptionHandler
     void unreadable(HttpMessageNotReadableException e, HttpServletResponse response) throws IOException {

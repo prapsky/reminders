@@ -5,27 +5,30 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** A session has one phone and an endpoint one session: the newest wins (PLAN.md decision 31). */
 @Service
-class PhoneService {
+class PhoneService implements PhoneUseCase {
     private final PhoneRepository phones;
+    private final PushSettings settings;
 
-    PhoneService(PhoneRepository phones) {
+    PhoneService(PhoneRepository phones, PushSettings settings) {
         this.phones = phones;
+        this.settings = settings;
+    }
+
+    @Override
+    public String publicKey() {
+        return settings.publicKey();
     }
 
     /**
      * One writer at a time, because two at the same moment would both find nothing to replace. The lock comes before
      * the session's: a sign-out holds the session and then wants the phone.
-     *
-     * @return false when the session has ended
      */
+    @Override
     @Transactional
-    public boolean save(String sessionId, PushSubscription phone) {
+    public void save(String sessionId, PushSubscription phone) {
         phones.lockWrites();
-        var session = phones.holdSession(sessionId);
-        session.ifPresent(key -> {
-            phones.delete(key, phone.endpoint());
-            phones.insert(key, phone);
-        });
-        return session.isPresent();
+        String key = phones.holdSession(sessionId).orElseThrow(Refusal.SessionEnded::new);
+        phones.delete(key, phone.endpoint());
+        phones.insert(key, phone);
     }
 }

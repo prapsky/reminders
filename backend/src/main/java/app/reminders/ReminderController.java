@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,9 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class ReminderController {
     /** The query parameters as text, so that every invalid one is named. null or empty = not sent. */
-    record ListQuery(String limit, String offset) {
-        /** Field to field code, for every invalid field. */
-        Map<String, String> invalidFields() {
+    record ListRequest(String limit, String offset) {
+        /** @throws ApiException naming every invalid parameter */
+        ListRemindersUseCase.Input toInput(long userId) {
             var fields = new LinkedHashMap<String, String>();
             if (sent(limit) && !(isWholeNumber(limit) && inLimitRange(Integer.parseInt(limit)))) {
                 fields.put("limit", "not_valid");
@@ -30,17 +29,19 @@ class ReminderController {
             if (sent(offset) && !isWholeNumber(offset)) {
                 fields.put("offset", "not_valid");
             }
-            return fields;
-        }
-
-        /** Only when nothing is invalid. */
-        Paging paging() {
-            return Paging.of(
-                    sent(limit) ? Integer.valueOf(limit) : null, sent(offset) ? Integer.valueOf(offset) : null);
+            if (!fields.isEmpty()) {
+                throw ApiException.invalid(fields);
+            }
+            return new ListRemindersUseCase.Input(userId, number(limit), number(offset));
         }
 
         private static boolean sent(String text) {
             return text != null && !text.isEmpty();
+        }
+
+        /** null = not sent. */
+        private static Integer number(String text) {
+            return sent(text) ? Integer.valueOf(text) : null;
         }
 
         /** 0 or more, and small enough for an int. */
@@ -63,22 +64,21 @@ class ReminderController {
 
     record ListResponse(List<ReminderResponse> data, Meta meta) {}
 
-    private final ReminderListService reminders;
-    private final ReminderRepository repository;
+    private final ListRemindersUseCase lists;
+    private final ReminderUseCase reminders;
     private final Clock clock;
 
-    ReminderController(ReminderListService reminders, ReminderRepository repository, Clock clock) {
+    ReminderController(ListRemindersUseCase lists, ReminderUseCase reminders, Clock clock) {
+        this.lists = lists;
         this.reminders = reminders;
-        this.repository = repository;
         this.clock = clock;
     }
 
-    /** One write and no rule beyond the field checks, so there is no service in between. */
     @PostMapping("/api/reminders")
     @ResponseStatus(HttpStatus.CREATED)
     ReminderResponse create(
             @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, @RequestBody ReminderRequest body) {
-        return ReminderResponse.from(repository.create(user.id(), body.toInput(clock.instant())));
+        return ReminderResponse.from(reminders.create(user.id(), body.toInput(clock.instant())));
     }
 
     @GetMapping("/api/reminders")
@@ -86,22 +86,15 @@ class ReminderController {
             @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user,
             @RequestParam(required = false) String limit,
             @RequestParam(required = false) String offset) {
-        var query = new ListQuery(limit, offset);
-        var fields = query.invalidFields();
-        if (!fields.isEmpty()) {
-            throw ApiException.invalid(fields);
-        }
-        var page = reminders.list(user.id(), query.paging());
+        var page = lists.list(new ListRequest(limit, offset).toInput(user.id()));
         return new ListResponse(
                 page.items().stream().map(ReminderResponse::from).toList(),
-                new Meta(page.total(), page.paging().limit(), page.paging().offset()));
+                new Meta(page.total(), page.limit(), page.offset()));
     }
 
     @GetMapping("/api/reminders/{id}")
     ReminderResponse get(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, @PathVariable String id) {
-        return repository.find(user.id(), reminderId(id))
-                .map(ReminderResponse::from)
-                .orElseThrow(ApiException::notFound);
+        return ReminderResponse.from(reminders.get(user.id(), reminderId(id)));
     }
 
     /** The body is checked before the id is used, so a 400 is the same whoever's reminder the id is. */
@@ -111,17 +104,13 @@ class ReminderController {
             @PathVariable String id,
             @RequestBody ReminderRequest body) {
         ReminderInput input = body.toInput(clock.instant());
-        return repository.update(user.id(), reminderId(id), input)
-                .map(ReminderResponse::from)
-                .orElseThrow(ApiException::notFound);
+        return ReminderResponse.from(reminders.change(user.id(), reminderId(id), input));
     }
 
     @DeleteMapping("/api/reminders/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, @PathVariable String id) {
-        if (!repository.delete(user.id(), reminderId(id))) {
-            throw ApiException.notFound();
-        }
+        reminders.delete(user.id(), reminderId(id));
     }
 
     /** Text that cannot be an id is "not found" like any other id, not a 400. */

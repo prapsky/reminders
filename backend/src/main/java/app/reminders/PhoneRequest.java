@@ -34,7 +34,7 @@ record PhoneRequest(String endpoint, Keys keys) {
      * @param allowedHosts as {@link PushSettings} holds them
      * @throws ApiException naming every invalid field
      */
-    PushSubscription toSubscription(List<String> allowedHosts) {
+    PushSubscription toInput(List<String> allowedHosts) {
         var fields = new LinkedHashMap<String, String>();
         String address = text(fields, "endpoint", endpoint);
         if (address.length() > MAX_ENDPOINT) {

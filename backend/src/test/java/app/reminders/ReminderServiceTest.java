@@ -1,0 +1,46 @@
+package app.reminders;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.time.Instant;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+class ReminderServiceTest {
+    private final ReminderRepository reminders = mock(ReminderRepository.class);
+    private final ReminderService service = new ReminderService(reminders);
+    private final Instant due = Instant.parse("2027-01-11T02:00:00Z");
+    private final ReminderInput input = new ReminderInput("Pay rent", null, due);
+    private final Reminder stored = new Reminder(9, "Pay rent", null, due);
+
+    @Test
+    void whatTheRepositoryStoresAndFindsIsReturned() {
+        when(reminders.create(7, input)).thenReturn(stored);
+        when(reminders.find(7, 9)).thenReturn(Optional.of(stored));
+        when(reminders.update(7, 9, input)).thenReturn(Optional.of(stored));
+        when(reminders.delete(7, 9)).thenReturn(true);
+
+        assertThat(service.create(7, input)).isEqualTo(stored);
+        assertThat(service.get(7, 9)).isEqualTo(stored);
+        assertThat(service.change(7, 9, input)).isEqualTo(stored);
+        service.delete(7, 9);
+    }
+
+    @Test
+    void noRowOfThisUserIsNotFound() {
+        assertThatThrownBy(() -> service.get(7, 9)).isInstanceOf(Refusal.NotFound.class);
+        assertThatThrownBy(() -> service.change(7, 9, input)).isInstanceOf(Refusal.NotFound.class);
+        assertThatThrownBy(() -> service.delete(7, 9)).isInstanceOf(Refusal.NotFound.class);
+    }
+
+    @Test
+    void anErrorIsPassedOn() {
+        var failure = new IllegalStateException("down");
+        when(reminders.create(7, input)).thenThrow(failure);
+
+        assertThatThrownBy(() -> service.create(7, input)).isSameAs(failure);
+    }
+}

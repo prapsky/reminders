@@ -21,7 +21,7 @@ class PhoneRequestTest {
 
     private static Map<String, String> fields(String endpoint, String p256dh, String auth) {
         var request = new PhoneRequest(endpoint, new PhoneRequest.Keys(p256dh, auth));
-        return catchThrowableOfType(ApiException.class, () -> request.toSubscription(HOSTS)).fields;
+        return catchThrowableOfType(ApiException.class, () -> request.toInput(HOSTS)).fields;
     }
 
     @ParameterizedTest
@@ -39,7 +39,7 @@ class PhoneRequestTest {
     void anEndpointOnAnAllowedHostIsTakenAsSent(String endpoint) {
         var request = new PhoneRequest(" " + endpoint + " ", new PhoneRequest.Keys(P256DH, AUTH));
 
-        assertThat(request.toSubscription(HOSTS)).isEqualTo(new PushSubscription(endpoint, P256DH, AUTH));
+        assertThat(request.toInput(HOSTS)).isEqualTo(new PushSubscription(endpoint, P256DH, AUTH));
     }
 
     @ParameterizedTest
@@ -75,7 +75,7 @@ class PhoneRequestTest {
     void anEndpointHasAtMost2048Characters() {
         var longest = ENDPOINT + "a".repeat(2048 - ENDPOINT.length());
 
-        new PhoneRequest(longest, new PhoneRequest.Keys(P256DH, AUTH)).toSubscription(HOSTS);
+        new PhoneRequest(longest, new PhoneRequest.Keys(P256DH, AUTH)).toInput(HOSTS);
         assertThat(fields(longest + "a", P256DH, AUTH)).containsExactly(Map.entry("endpoint", "too_long"));
     }
 
@@ -85,7 +85,7 @@ class PhoneRequestTest {
 
         assertThat(fields(null, null, null)).isEqualTo(all);
         assertThat(fields("  ", "", " ")).isEqualTo(all);
-        assertThat(catchThrowableOfType(ApiException.class, () -> new PhoneRequest(null, null).toSubscription(HOSTS))
+        assertThat(catchThrowableOfType(ApiException.class, () -> new PhoneRequest(null, null).toInput(HOSTS))
                         .fields)
                 .isEqualTo(all);
     }
@@ -122,7 +122,7 @@ class PhoneRequestTest {
     void theTextFormShowsNothingOfTheSubscription() {
         var request = new PhoneRequest(ENDPOINT, new PhoneRequest.Keys(P256DH, AUTH));
 
-        assertThat(request.toString() + request.keys() + request.toSubscription(HOSTS))
+        assertThat(request.toString() + request.keys() + request.toInput(HOSTS))
                 .doesNotContain("fcm", P256DH, AUTH);
     }
 }

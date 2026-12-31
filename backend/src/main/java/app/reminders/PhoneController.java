@@ -14,9 +14,9 @@ class PhoneController {
     record PushKey(String publicKey) {}
 
     private final PushSettings settings;
-    private final PhoneService phones;
+    private final PhoneUseCase phones;
 
-    PhoneController(PushSettings settings, PhoneService phones) {
+    PhoneController(PushSettings settings, PhoneUseCase phones) {
         this.settings = settings;
         this.phones = phones;
     }
@@ -28,15 +28,12 @@ class PhoneController {
             @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user,
             @RequestBody PhoneRequest body,
             HttpServletRequest request) {
-        var phone = body.toSubscription(settings.allowedHosts());
-        if (!phones.save(request.getSession().getId(), phone)) {
-            throw ApiException.signedOut();
-        }
+        var phone = body.toInput(settings.allowedHosts());
+        phones.save(request.getSession().getId(), phone);
     }
 
-    /** What the browser takes as applicationServerKey when it subscribes. */
     @GetMapping("/api/push-key")
     PushKey pushKey(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user) {
-        return new PushKey(settings.publicKey());
+        return new PushKey(phones.publicKey());
     }
 }
