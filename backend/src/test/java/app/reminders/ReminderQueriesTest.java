@@ -37,4 +37,30 @@ class ReminderQueriesTest {
                                 + " RETURNING id, title, description, due_at",
                         params));
     }
+
+    @Test
+    void oneReminderIsReadOnlyForItsOwner() {
+        assertThat(ReminderQueries.find(7, 9))
+                .isEqualTo(new ReminderQueries.Query(
+                        "SELECT id, title, description, due_at FROM reminders WHERE user_id = :userId AND id = :id",
+                        Map.of("userId", 7L, "id", 9L)));
+    }
+
+    @Test
+    void anUpdateReplacesEveryFieldOnlyForItsOwner() {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        var params = new HashMap<String, Object>();
+        params.put("userId", 7L);
+        params.put("id", 9L);
+        params.put("title", "Pay rent");
+        params.put("description", null);
+        params.put("dueAt", due.atOffset(ZoneOffset.UTC));
+
+        assertThat(ReminderQueries.update(7, 9, new ReminderInput("Pay rent", null, due)))
+                .isEqualTo(new ReminderQueries.Query(
+                        "UPDATE reminders SET title = :title, description = :description, due_at = :dueAt"
+                                + " WHERE user_id = :userId AND id = :id"
+                                + " RETURNING id, title, description, due_at",
+                        params));
+    }
 }

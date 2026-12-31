@@ -145,4 +145,22 @@ class ReminderRepositoryTest {
 
         assertThat(plan).contains("reminders_user_due_idx");
     }
+
+    @Test
+    void oneReminderIsFoundAndReplacedOnlyForItsOwner() {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        var later = Instant.parse("2027-01-12T03:30:00Z");
+        long budi = user("budi@example.com");
+        var mine = reminders.create(ani, new ReminderInput("Pay rent", "Owner", due));
+        var budis = reminders.create(budi, new ReminderInput("Meeting", null, due));
+        var input = new ReminderInput("Pay bills", null, later);
+
+        assertThat(reminders.find(ani, mine.id())).contains(mine);
+        assertThat(reminders.find(ani, budis.id())).isEmpty();
+        assertThat(reminders.update(ani, budis.id(), input)).isEmpty();
+        assertThat(reminders.update(ani, 99, input)).isEmpty();
+        assertThat(reminders.update(ani, mine.id(), input)).contains(new Reminder(mine.id(), "Pay bills", null, later));
+        assertThat(reminders.find(ani, mine.id())).contains(new Reminder(mine.id(), "Pay bills", null, later));
+        assertThat(reminders.find(budi, budis.id())).contains(budis);
+    }
 }

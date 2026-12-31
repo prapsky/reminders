@@ -46,4 +46,15 @@ record SignedInClient(int port, String sessionCookie) {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
     }
+
+    HttpResponse<String> put(String path, String json) throws IOException, InterruptedException {
+        return HTTP.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                        .header("Content-Type", "application/json")
+                        .header("Cookie", sessionCookie + "; XSRF-TOKEN=" + TOKEN)
+                        .header("X-XSRF-TOKEN", TOKEN)
+                        .PUT(BodyPublishers.ofString(json))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
 }

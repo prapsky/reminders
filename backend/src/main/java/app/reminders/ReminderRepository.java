@@ -2,6 +2,7 @@ package app.reminders;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -34,5 +35,14 @@ class ReminderRepository {
 
     List<Reminder> list(long userId, Paging paging) {
         return prepare(ReminderQueries.list(userId, paging)).query(TO_REMINDER).list();
+    }
+
+    Optional<Reminder> find(long userId, long id) {
+        return prepare(ReminderQueries.find(userId, id)).query(TO_REMINDER).optional();
+    }
+
+    /** Empty = this user has no such reminder. */
+    Optional<Reminder> update(long userId, long id, ReminderInput input) {
+        return prepare(ReminderQueries.update(userId, id, input)).query(TO_REMINDER).optional();
     }
 }

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -152,6 +153,58 @@ class ReminderControllerTest {
         when(repository.create(anyLong(), any())).thenThrow(new IllegalStateException("secret cause"));
 
         var response = ani.post("/api/reminders", PAY_RENT);
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+    }
+
+    @Test
+    void oneReminderIsAskedForWithTheUserOfTheSession() throws Exception {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        when(repository.find(1, 9)).thenReturn(Optional.of(new Reminder(9, "Pay rent", null, due)));
+
+        var response = ani.get("/api/reminders/9?userId=2");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo(
+                "{\"id\":9,\"title\":\"Pay rent\",\"description\":null,\"dueAt\":\"2027-01-11T02:00:00Z\"}");
+    }
+
+    @Test
+    void aChangeGetsTheUserOfTheSessionTheIdOfThePathAndTheTypedInput() throws Exception {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        var input = new ReminderInput("Pay rent", null, due);
+        when(repository.update(1, 9, input)).thenReturn(Optional.of(new Reminder(9, "Stored", "as is", due)));
+
+        var response = ani.put("/api/reminders/9", PAY_RENT);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo(
+                "{\"id\":9,\"title\":\"Stored\",\"description\":\"as is\",\"dueAt\":\"2027-01-11T02:00:00Z\"}");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0", "-1", "abc", "9223372036854775808"})
+    void anIdTheDatabaseCannotHoldReachesNothing(String id) throws Exception {
+        assertThat(ani.get("/api/reminders/" + id).statusCode()).isEqualTo(404);
+        assertThat(ani.put("/api/reminders/" + id, PAY_RENT).statusCode()).isEqualTo(404);
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void anInvalidChangeReachesNothing() throws Exception {
+        var response = ani.put("/api/reminders/9", PAY_RENT.replace("09:00", "24:00"));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("\"fields\":{\"time\":");
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void aFailedChangeSaysNothingAboutTheCause() throws Exception {
+        when(repository.update(anyLong(), anyLong(), any())).thenThrow(new IllegalStateException("secret cause"));
+
+        var response = ani.put("/api/reminders/9", PAY_RENT);
 
         assertThat(response.statusCode()).isEqualTo(500);
         assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");

@@ -23,15 +23,10 @@ final class ReminderQueries {
     private ReminderQueries() {}
 
     static Query insert(long userId, ReminderInput input) {
-        var params = new HashMap<String, Object>(); // the description may be null
-        params.put("userId", userId);
-        params.put("title", input.title());
-        params.put("description", input.description());
-        params.put("dueAt", input.dueAt().atOffset(ZoneOffset.UTC));
         return new Query(
                 "INSERT INTO " + TABLE + " (" + String.join(", ", USER_ID, TITLE, DESCRIPTION, DUE_AT) + ")"
                         + " VALUES (:userId, :title, :description, :dueAt) RETURNING " + COLUMNS,
-                params);
+                values(userId, input));
     }
 
     static Query count(long userId) {
@@ -43,5 +38,28 @@ final class ReminderQueries {
         return new Query(
                 "SELECT " + COLUMNS + OF_USER + " ORDER BY " + DUE_AT + ", " + ID + " LIMIT :limit OFFSET :offset",
                 Map.of("userId", userId, "limit", paging.limit(), "offset", paging.offset()));
+    }
+
+    static Query find(long userId, long id) {
+        return new Query("SELECT " + COLUMNS + OF_USER + " AND " + ID + " = :id", Map.of("userId", userId, "id", id));
+    }
+
+    /** Every field is replaced. No row comes back when the reminder is not this user's. */
+    static Query update(long userId, long id, ReminderInput input) {
+        var params = values(userId, input);
+        params.put("id", id);
+        return new Query(
+                "UPDATE " + TABLE + " SET " + TITLE + " = :title, " + DESCRIPTION + " = :description, "
+                        + DUE_AT + " = :dueAt WHERE " + USER_ID + " = :userId AND " + ID + " = :id RETURNING " + COLUMNS,
+                params);
+    }
+
+    private static Map<String, Object> values(long userId, ReminderInput input) {
+        var params = new HashMap<String, Object>(); // the description may be null
+        params.put("userId", userId);
+        params.put("title", input.title());
+        params.put("description", input.description());
+        params.put("dueAt", input.dueAt().atOffset(ZoneOffset.UTC));
+        return params;
     }
 }

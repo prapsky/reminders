@@ -8,7 +8,9 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -92,5 +94,37 @@ class ReminderController {
         return new ListResponse(
                 page.items().stream().map(ReminderResponse::from).toList(),
                 new Meta(page.total(), page.paging().limit(), page.paging().offset()));
+    }
+
+    @GetMapping("/api/reminders/{id}")
+    ReminderResponse get(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, @PathVariable String id) {
+        return repository.find(user.id(), reminderId(id))
+                .map(ReminderResponse::from)
+                .orElseThrow(ApiException::notFound);
+    }
+
+    /** The body is checked before the id is used, so a 400 is the same whoever's reminder the id is. */
+    @PutMapping("/api/reminders/{id}")
+    ReminderResponse change(
+            @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user,
+            @PathVariable String id,
+            @RequestBody ReminderRequest body) {
+        ReminderInput input = body.toInput(clock.instant());
+        return repository.update(user.id(), reminderId(id), input)
+                .map(ReminderResponse::from)
+                .orElseThrow(ApiException::notFound);
+    }
+
+    /** Text that cannot be an id is "not found" like any other id, not a 400. */
+    private static long reminderId(String text) {
+        try {
+            long id = Long.parseLong(text);
+            if (id > 0 && text.charAt(0) != '+') {
+                return id;
+            }
+        } catch (NumberFormatException e) {
+            // not a number, or more than a long holds
+        }
+        throw ApiException.notFound();
     }
 }

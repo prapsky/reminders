@@ -36,6 +36,11 @@ class ApiException extends RuntimeException {
         return refusal;
     }
 
+    /** Also for what belongs to someone else. */
+    static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "not_found", Map.of());
+    }
+
     static ApiException emailTaken() {
         return new ApiException(HttpStatus.CONFLICT, "email_taken", Map.of());
     }

@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +29,8 @@ public class ReminderSteps {
     private final JdbcClient db;
     private int status; // of the last create request
     private Saved sent; // and what it should have stored
+    private Map<String, String> before; // the stored fields of the reminder a change was sent for
+    private String changedField; // and the field it gave a new value
 
     public ReminderSteps(Phones phones, JdbcClient db) {
         this.phones = phones;
@@ -42,6 +45,13 @@ public class ReminderSteps {
     @Given("{word} has a reminder {string} for {string}")
     public void hasAReminderFor(String name, String title, String due) {
         createsAReminder(name, title, due);
+        assertThat(status).isEqualTo(201);
+    }
+
+    @Given("{word} has a reminder {string} with description {string} for {string}")
+    public void hasADescribedReminder(String name, String title, String description, String due) {
+        var parts = due.split(" ");
+        create(name, title, description, parts[0], parts[1]);
         assertThat(status).isEqualTo(201);
     }
 
@@ -163,6 +173,67 @@ public class ReminderSteps {
         }
     }
 
+    @When("{word} changes the {word} of {string} to {string} and saves")
+    public void changesOneField(String name, String field, String title, String value) {
+        long id = db.sql("SELECT id FROM reminders WHERE title = ?").param(title).query(Long.class).single();
+        before = fields(id);
+        changedField = field;
+        var change = new HashMap<>(before);
+        assertThat(change.put(field, value)).as("a field of a reminder: %s", field).isNotNull();
+        change.remove("id");
+        change.remove("owner");
+        var site = phones.of(name);
+        change.put("timeZone", zoneOf(site));
+        status = AccountSteps.api(site, "PUT", "/api/reminders/" + id, change).status();
+    }
+
+    @Then("the {word} is saved as {string}")
+    public void theFieldIsSavedAs(String field, String value) {
+        assertThat(status).isEqualTo(200);
+        assertThat(fields(Long.parseLong(before.get("id")))).containsEntry(field, value);
+    }
+
+    @Then("the other fields stay the same")
+    public void theOtherFieldsStayTheSame() {
+        var after = fields(Long.parseLong(before.get("id")));
+        var expected = new LinkedHashMap<>(before);
+        expected.put(changedField, after.get(changedField));
+        assertThat(after).isEqualTo(expected);
+    }
+
+    @Then("the change is not saved")
+    public void theChangeIsNotSaved() {
+        assertThat(status).isEqualTo(400);
+    }
+
+    @Then("{string} keeps its old values")
+    public void keepsItsOldValues(String title) {
+        var after = fields(Long.parseLong(before.get("id")));
+        assertThat(after).isEqualTo(before).containsEntry("title", title);
+    }
+
+    /** A stored reminder, its moment as the date and time the phone's time zone gives it. */
+    private Map<String, String> fields(long id) {
+        return db.sql("SELECT user_id, title, description, due_at FROM reminders WHERE id = ?")
+                .param(id)
+                .query((rs, row) -> {
+                    var due = rs.getObject("due_at", OffsetDateTime.class).atZoneSameInstant(phones.zone());
+                    Map<String, String> fields = new LinkedHashMap<>();
+                    fields.put("id", String.valueOf(id));
+                    fields.put("owner", rs.getString("user_id"));
+                    fields.put("title", rs.getString("title"));
+                    fields.put("description", rs.getString("description"));
+                    fields.put("date", due.toLocalDate().toString());
+                    fields.put("time", due.toLocalTime().toString());
+                    return fields;
+                })
+                .single();
+    }
+
+    private static String zoneOf(Page site) {
+        return (String) site.evaluate("Intl.DateTimeFormat().resolvedOptions().timeZone");
+    }
+
     private void create(String name, String title, String description, String date, String time) {
         sent = new Saved(title, description,
                 LocalDateTime.parse(date + "T" + time).atZone(phones.zone()).toInstant());
@@ -175,7 +246,7 @@ public class ReminderSteps {
         body.put("description", description);
         body.put("date", date);
         body.put("time", time);
-        body.put("timeZone", (String) site.evaluate("Intl.DateTimeFormat().resolvedOptions().timeZone"));
+        body.put("timeZone", zoneOf(site));
         status = AccountSteps.api(site, "POST", "/api/reminders", body).status();
     }
 
