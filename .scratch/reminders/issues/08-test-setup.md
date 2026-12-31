@@ -1,6 +1,6 @@
 # 08: test-setup
 
-Status: ready-for-agent
+Status: claimed
 Worker: qateam
 Blocked by: 06
 Requirements: None
