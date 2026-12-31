@@ -1,6 +1,7 @@
 package app.local;
 
 import app.reminders.RemindersApplication;
+import app.reminders.TestMail;
 import app.reminders.TestPostgres;
 import app.reminders.TestPushKeys;
 import java.nio.file.Path;
@@ -8,7 +9,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
  * The local start: {@code ./mvnw spring-boot:test-run}. Needs only Java; the data stays in backend/.localdb,
- * the push key pair too.
+ * the push key pair and
+ * the mails too. Mail goes to a catcher in this process and no further.
  *
  * <p>The annotation is how spring-boot:test-run picks this main class over the scenario runner's. The package is
  * outside app.reminders so that neither the tests nor the application ever scan it.
@@ -20,6 +22,7 @@ public class LocalApp {
         TestPostgres.start(data);
         // after the database: it is only made in an empty folder
         TestPostgres.usePushKeys(TestPushKeys.keptIn(data.resolve("push-keys.properties")));
+        TestMail.useSettings(TestMail.start(data.resolve("mail")).port());
         RemindersApplication.main(args);
     }
 }

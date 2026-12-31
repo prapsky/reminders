@@ -17,6 +17,7 @@ public class TestPostgres implements LauncherSessionListener {
     public void launcherSessionOpened(LauncherSession session) {
         postgres = start(null);
         usePushKeys(TestPushKeys.generate());
+        TestMail.useSettings(1); // nothing listens there; a test that reads mail starts its own catcher
     }
 
     @Override

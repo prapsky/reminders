@@ -31,7 +31,7 @@ public class RemindersApplication {
                 .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail));
     }
 
-    /** Runs before the connection pool is built, whose message does not say what to set. Reads the push ones too. */
+    /** Runs before the connection pool is built, whose message does not say what to set. Reads the push and mail ones too. */
     @Bean
     static BeanFactoryPostProcessor requireSettings(Environment environment) {
         return factory -> {
@@ -43,6 +43,7 @@ public class RemindersApplication {
                 throw new IllegalStateException("Database settings are missing. Set the environment variables " + missing);
             }
             factory.registerSingleton("pushSettings", PushSettings.from(environment));
+            factory.registerSingleton("mailSettings", MailSettings.from(environment));
         };
     }
 

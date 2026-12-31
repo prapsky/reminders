@@ -46,6 +46,22 @@ class StartTest {
                         + "REMINDERS_PUSH_PUBLIC_KEY, REMINDERS_PUSH_PRIVATE_KEY");
     }
 
+    @Test
+    void doesNotStartWithoutMailSettings() {
+        var keys = TestPushKeys.generate();
+        var environment = bareEnvironment();
+        environment.getPropertySources().addFirst(new MapPropertySource("others", Map.of(
+                "spring.datasource.url", "jdbc:postgresql://localhost:1/none",
+                "spring.datasource.username", "none",
+                "spring.datasource.password", "",
+                "reminders.push.public-key", keys.publicKey(),
+                "reminders.push.private-key", keys.privateKey())));
+
+        assertThatThrownBy(() -> start(environment))
+                .hasMessage("Mail settings are missing. Set the environment variables "
+                        + "REMINDERS_MAIL_HOST, REMINDERS_MAIL_PORT, REMINDERS_MAIL_FROM");
+    }
+
     /** Without what the test run has set, and without the shell's variables. */
     private static StandardEnvironment bareEnvironment() {
         var environment = new StandardEnvironment();
