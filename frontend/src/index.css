@@ -77,11 +77,54 @@ h1 {
   transition: transform 200ms ease-out;
 }
 
-.button:hover {
+a {
+  color: var(--color-primary);
+}
+
+.field {
+  margin-bottom: calc(var(--space) * 3);
+}
+
+.field label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--space) calc(var(--space) * 2);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.field input[aria-invalid] {
+  border-color: var(--color-error);
+}
+
+.field p {
+  margin: calc(var(--space) / 2) 0 0;
+  font-size: 0.875rem;
+}
+
+.hint {
+  color: var(--color-muted);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.button:hover:enabled {
   filter: brightness(0.92);
 }
 
-.button:active {
+.button:active:enabled {
   transform: translateY(-1px);
 }
 

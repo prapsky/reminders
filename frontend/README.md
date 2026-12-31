@@ -10,3 +10,5 @@ Vite, React, TypeScript. Node 22.12 or later.
 
 The server's content security policy is `default-src 'self'`: no inline script, inline style or outside file.
 Talk to the backend only through `api()` in `src/api.ts`.
+
+Pages: `src/App.tsx` maps each path to a page; link with `Link` and move with `navigate` from `src/router.tsx`. Form fields use `src/Field.tsx`.
