@@ -1,6 +1,6 @@
 # 18: change-reminder-backend
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 16
 Requirements: FR-2.2

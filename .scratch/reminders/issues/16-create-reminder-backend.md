@@ -1,6 +1,6 @@
 # 16: create-reminder-backend
 
-Status: claimed
+Status: resolved
 Worker: backend
 Blocked by: 14
 Requirements: F-1, F-2, F-3, F-4, F-5, G-1
@@ -11,4 +11,8 @@ Tests: HTTP API against real PostgreSQL
 `POST /api/reminders` with all rules of PRD section 4.
 
 Done when:
-- [ ] The server checks all field rules and saves the reminder
+- [x] The server checks all field rules and saves the reminder
+
+## Answer
+
+Commit `165b93f`. 191 backend tests and its 5 scenarios (9 cases) pass. qateam: PASS.

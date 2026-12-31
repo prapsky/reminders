@@ -1,6 +1,6 @@
 # 17: create-reminder-page
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
 Blocked by: 15, 16
 Requirements: FR-1.1, FR-1.2, FR-1.3, FR-1.4
@@ -8,7 +8,7 @@ Scenarios: Create a reminder with all fields; Create a reminder without a descri
 Folders: frontend/
 Tests: the page, through the user's actions
 
-The form with native date and time inputs, errors at the field, typed text kept after a failure.
+The form with native date and time inputs, errors at the field, typed text kept after a failure. Also the icon in the empty list, which DESIGN.md asks for.
 
 Done when:
 - [ ] The form shows which field is wrong and keeps the text if saving fails
