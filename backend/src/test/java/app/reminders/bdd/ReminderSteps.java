@@ -355,6 +355,7 @@ public class ReminderSteps {
     private static String label(String field) {
         return switch (field) {
             case "title" -> "Title";
+            case "description" -> "Description (optional)";
             case "date" -> "Date";
             case "time" -> "Time";
             default -> throw new IllegalArgumentException(field);
@@ -380,9 +381,10 @@ public class ReminderSteps {
     /** Presses Save and waits for the server's answer; after a success, for the list. */
     private void save(Page site) {
         status = site.waitForResponse(
-                r -> r.url().endsWith("/api/reminders") && r.request().method().equals("POST"),
+                r -> r.url().contains("/api/reminders")
+                        && (r.request().method().equals("POST") || r.request().method().equals("PUT")),
                 () -> site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click()).status();
-        if (status == 201) {
+        if (status == 201 || status == 200) {
             assertThat(site).hasURL(Pattern.compile(":\\d+/$"));
         }
     }
@@ -431,16 +433,53 @@ public class ReminderSteps {
 
     @When("{word} changes the {word} of {string} to {string} and saves")
     public void changesOneField(String name, String field, String title, String value) {
-        long id = db.sql("SELECT id FROM reminders WHERE title = ?").param(title).query(Long.class).single();
-        before = fields(id);
+        var site = openChangeForm(name, title);
         changedField = field;
-        var change = new HashMap<>(before);
-        assertThat(change.put(field, value)).as("a field of a reminder: %s", field).isNotNull();
-        change.remove("id");
-        change.remove("owner");
+        assertThat(before).as("a field of a reminder: %s", field).containsKey(field);
+        input(site, label(field)).fill(value);
+        save(site);
+    }
+
+    @When("{word} changes only the title of {string} and saves")
+    public void changesOnlyTheTitle(String name, String title) {
+        changesOneField(name, "title", title, "Pay bills");
+    }
+
+    @When("{word} opens {string} to change it")
+    public void opensToChange(String name, String title) {
+        openChangeForm(name, title);
+    }
+
+    @Then("the form shows its current title, description, date and time")
+    public void theFormShowsTheCurrentValues() {
+        var site = phones.of("Ani");
+        for (var field : List.of("title", "description", "date", "time")) {
+            assertThat(before.get(field)).isNotBlank(); // the form has something to show
+            assertThat(input(site, label(field))).hasValue(before.get(field));
+        }
+    }
+
+    @Given("{word} has typed a new title for {string}")
+    public void hasTypedANewTitle(String name, String title) {
+        input(openChangeForm(name, title), "Title").fill("Pay bills");
+    }
+
+    @When("{word} cancels")
+    public void cancels(String name) {
         var site = phones.of(name);
-        change.put("timeZone", zoneOf(site));
-        status = AccountSteps.api(site, "PUT", "/api/reminders/" + id, change).status();
+        site.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Cancel").setExact(true)).click();
+        // back on the list, loaded, with the reminder as it was
+        assertThat(row(site, before.get("title"))).isVisible();
+    }
+
+    /** From the list, through the reminder's "Change" link; remembers what is stored now. */
+    private Page openChangeForm(String name, String title) {
+        before = fields(idsOf(title).getFirst());
+        var site = phones.of(name);
+        site.navigate("/");
+        row(site, title).getByRole(AriaRole.LINK).click();
+        assertThat(input(site, "Title")).hasValue(title); // the form is there and filled
+        return site;
     }
 
     @Then("the {word} is saved as {string}")
