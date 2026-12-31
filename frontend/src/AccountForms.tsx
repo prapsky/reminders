@@ -168,7 +168,7 @@ export function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
           We could not sign you out. You are still signed in. Please try again.
         </p>
       )}
-      <button ref={button} type="button" className="button" disabled={busy} onClick={signOut}>
+      <button ref={button} type="button" className="button secondary" disabled={busy} onClick={signOut}>
         {busy ? 'Signing out…' : 'Sign out'}
       </button>
     </>

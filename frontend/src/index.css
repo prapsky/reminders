@@ -81,6 +81,45 @@ a {
   color: var(--color-primary);
 }
 
+a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.button.secondary {
+  border: 1.5px solid var(--color-input-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.reminders {
+  padding: 0;
+  list-style: none;
+}
+
+.reminders h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.reminders p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.past {
+  display: inline-block;
+  margin-left: var(--space);
+  padding: 0 var(--space);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
 .field {
   margin-bottom: calc(var(--space) * 3);
 }

@@ -17,9 +17,11 @@ function server(
   get: () => Response = signedOut,
   del: () => Response | Promise<Response> = done,
 ) {
-  const fetch = vi.fn<typeof globalThis.fetch>(async (_path, init) =>
-    init?.method === 'POST' ? post() : init?.method === 'DELETE' ? del() : get(),
-  )
+  const fetch = vi.fn<typeof globalThis.fetch>(async (path, init) => {
+    // The start page asks for the list; an empty one here (ReminderList.test.tsx covers the rest).
+    if (path === '/api/reminders') return reply(200, { data: [], meta: { total: 0, limit: 100, offset: 0 } })
+    return init?.method === 'POST' ? post() : init?.method === 'DELETE' ? del() : get()
+  })
   vi.stubGlobal('fetch', fetch)
   return fetch
 }
@@ -112,7 +114,7 @@ test('a signed-in user who opens /sign-in goes to the start page', async () => {
   window.history.replaceState(null, '', '/sign-in')
   render(<App />)
 
-  expect(await screen.findByText('You are signed in.')).toBeTruthy()
+  expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
   expect(window.location.pathname).toBe('/')
 })
 
@@ -133,7 +135,7 @@ test('a returning user signs in and lands on the start page', async () => {
 
   await signIn(user, 'dewi@example.test', 'abcd1234')
 
-  expect(await screen.findByText('You are signed in.')).toBeTruthy()
+  expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
   expect(window.location.pathname).toBe('/')
   expect(posts(fetch)).toHaveLength(1)
   expect(posts(fetch)[0][0]).toBe('/api/session')
@@ -161,7 +163,7 @@ test('a signed-in user who opens /sign-up goes to the start page', async () => {
   window.history.replaceState(null, '', '/sign-up')
   render(<App />)
 
-  expect(await screen.findByText('You are signed in.')).toBeTruthy()
+  expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
   expect(window.location.pathname).toBe('/')
   expect(screen.queryByLabelText('Password')).toBeNull()
 })
@@ -183,7 +185,7 @@ test('a new user creates an account and lands on the start page, signed in', asy
 
   await submit(user, 'dewi@example.test', 'abcd1234')
 
-  expect(await screen.findByText('You are signed in.')).toBeTruthy()
+  expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
   expect(window.location.pathname).toBe('/')
   expect(posts(fetch)).toHaveLength(1)
   expect(posts(fetch)[0][0]).toBe('/api/account')
@@ -201,7 +203,7 @@ test('the button is disabled while the request runs', async () => {
   expect(posts(fetch)).toHaveLength(1)
 
   answer(account(201))
-  expect(await screen.findByText('You are signed in.')).toBeTruthy()
+  expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
 })
 
 test.each([
@@ -265,7 +267,7 @@ test.each([
   expect([input('Email').value, input('Password').value]).toEqual(['dewi@example.test', 'abcd1234'])
 
   await user.keyboard('{Enter}')
-  expect(await screen.findByText('You are signed in.')).toBeTruthy()
+  expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
 })
 
 test('a refused CSRF token is fetched again, so that trying again can work', async () => {
@@ -294,7 +296,7 @@ test('wrong email or password: one message, no field marked, and the user can tr
   expect(window.location.pathname).toBe('/sign-in')
 
   await user.keyboard('{Enter}')
-  expect(await screen.findByText('You are signed in.')).toBeTruthy()
+  expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
 })
 
 test.each([
@@ -386,7 +388,7 @@ test.each([
   expect((await screen.findByRole('alert')).textContent).toContain('You are still signed in')
   expect(window.location.pathname).toBe('/')
   expect(document.activeElement).toBe(await signOutButton())
-  const gets = fetch.mock.calls.filter(([, init]) => init?.method === 'GET')
+  const gets = fetch.mock.calls.filter(([path, init]) => init?.method === 'GET' && path === '/api/account')
   // A refused token is fetched again, so that trying again can work.
   expect(gets).toHaveLength(_name === 'a refused CSRF token' ? 2 : 1)
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, SIGNED_OUT } from './api'
 import { Link, navigate, usePath } from './router'
+import { ReminderList } from './ReminderList'
 import { SignIn, SignOut, SignUp, type Account } from './AccountForms'
 
 // Every other page needs an account.
@@ -62,10 +63,10 @@ export function App() {
   switch (path) {
     case '/':
       page = (
-        <div className="card">
-          <p>You are signed in.</p>
+        <>
+          <ReminderList />
           <SignOut onSignedOut={() => setSession({ state: 'ready', account: null })} />
-        </div>
+        </>
       )
       break
     case '/sign-in':
