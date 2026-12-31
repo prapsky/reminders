@@ -3,6 +3,7 @@ import { api, ApiError, SIGNED_OUT } from './api'
 import { Link, navigate, usePath } from './router'
 import { EditReminder, NewReminder } from './ReminderForm'
 import { ReminderList } from './ReminderList'
+import { Notifications, usePhone } from './Notifications'
 import { SignIn, SignOut, SignUp, type Account } from './AccountForms'
 
 // Every other page needs an account.
@@ -20,6 +21,7 @@ export function App() {
   // A signed-in user has no use for these two.
   if (account && (requested === '/sign-in' || requested === '/sign-up')) path = '/'
   if (session.state === 'ready' && !account && !openPages.includes(requested)) path = '/sign-in'
+  const phone = usePhone(account?.email)
   const heading = useRef<HTMLHeadingElement>(null)
   const shown = useRef(path)
 
@@ -65,6 +67,7 @@ export function App() {
     case '/':
       page = (
         <>
+          <Notifications {...phone} />
           <ReminderList />
           <SignOut onSignedOut={() => setSession({ state: 'ready', account: null })} />
         </>
