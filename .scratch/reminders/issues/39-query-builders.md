@@ -1,6 +1,6 @@
 # 39: query-builders
 
-Status: claimed
+Status: claimed (built, waits for the joint qateam check)
 Worker: backend
 Blocked by: 22, 30
 Requirements: None
