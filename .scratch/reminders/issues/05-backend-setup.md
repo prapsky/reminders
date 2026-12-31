@@ -1,8 +1,8 @@
 # 05: backend-setup
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
-Blocked by: 02, 03
+Blocked by: None
 Requirements: None
 Scenarios: None
 Folders: backend/

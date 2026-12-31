@@ -1,15 +1,15 @@
 # 09: first-deploy
 
-Status: ready-for-human
-Worker: you
-Blocked by: 04, 06, 07
+Status: ready-for-agent
+Worker: qateam
+Blocked by: 06, 07
 Requirements: None
 Scenarios: None
-Folders: deploy files
-Tests: the HTTPS link on a phone
+Folders: README.md
+Tests: the built site on localhost, in Chrome at phone size
 
-praptech prepares the build and settings; the account and the deploy need your yes.
+Local instead of deployed (user, 2027-01-01). One documented command starts the whole site on localhost.
 
 Done when:
-- [ ] The empty site opens on a phone through an HTTPS link
-- [ ] An empty React.js site opens on a phone through HTTPS and gets a reply from the backend
+- [ ] The empty site opens on localhost at phone size and gets a reply from the backend
+- [ ] The start command in README.md works from a clean checkout

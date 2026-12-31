@@ -12,3 +12,7 @@ praptech prepares a checklist. Also repeat the offline scenario of ticket iphone
 
 Done when:
 - [ ] All `@real-phone` test cases for Android pass in Chrome
+
+## Comments
+
+2027-01-01, user: testing in a laptop browser at phone size is enough for now. Still open: nothing here has been checked on a real phone.

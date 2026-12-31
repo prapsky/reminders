@@ -12,3 +12,7 @@ praptech prepares a query that shows missed or repeated reminders.
 
 Done when:
 - [ ] No reminder is missed or repeated in one week with a small group
+
+## Comments
+
+2027-01-01, user: local only for now. Open until the site is hosted.

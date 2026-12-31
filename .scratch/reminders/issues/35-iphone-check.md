@@ -12,3 +12,7 @@ praptech prepares a checklist.
 
 Done when:
 - [ ] All `@real-phone` test cases for iPhone pass in Safari and from the Home Screen
+
+## Comments
+
+2027-01-01, user: testing in a laptop browser at phone size is enough for now. Still open: nothing here has been checked on a real phone.

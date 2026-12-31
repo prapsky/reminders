@@ -1,14 +1,16 @@
 # 30: choose-email-service
 
-Status: ready-for-human
-Worker: you
-Blocked by: 05
+Status: ready-for-agent
+Worker: backend
+Blocked by: 06
 Requirements: G-3
 Scenarios: None
-Folders: docs/adr/
-Tests: a real test email
+Folders: backend/
+Tests: a mail sent through the real SMTP code arrives in the local mailbox
 
-Choose from praptech's proposal; the account is yours. Written down as an ADR.
+Local instead of a real provider (user, 2027-01-01): plain SMTP to a mail catcher on localhost that accepts any test address and sends nothing out. The local start runs it and shows how to read the mails.
 
 Done when:
-- [ ] The email service is chosen, and a test email arrives
+- [ ] The email service is chosen and written down: a local mail catcher for now
+- [ ] A test email to two different test addresses arrives locally
+- [ ] SMTP settings come from the environment, so a real provider needs no code change
