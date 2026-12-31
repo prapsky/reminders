@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import io.cucumber.java.After;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -21,7 +22,10 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Reminders, created by a request from the person's own phone. */
+/**
+ * Reminders. What a person does (When) goes through the form on their phone; what a scenario starts with (Given) is a
+ * request from that phone, which is faster.
+ */
 public class ReminderSteps {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US);
     private static final DateTimeFormatter CLOCK_TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.US);
@@ -31,6 +35,8 @@ public class ReminderSteps {
     private Saved sent; // and what it should have stored
     private Map<String, String> before; // the stored fields of the reminder a change was sent for
     private String changedField; // and the field it gave a new value
+    private Map<String, String> typed; // label to text, as last put into the form
+    private boolean savingBroken;
 
     public ReminderSteps(Phones phones, JdbcClient db) {
         this.phones = phones;
@@ -44,7 +50,8 @@ public class ReminderSteps {
 
     @Given("{word} has a reminder {string} for {string}")
     public void hasAReminderFor(String name, String title, String due) {
-        createsAReminder(name, title, due);
+        var parts = due.split(" ");
+        create(name, title, null, parts[0], parts[1]);
         assertThat(status).isEqualTo(201);
     }
 
@@ -129,20 +136,177 @@ public class ReminderSteps {
         post(phones.of(name), "Pay rent", null, date, "09:00");
     }
 
+    @When("{word} creates a reminder:")
+    public void createsAReminderWithFields(String name, Map<String, String> r) {
+        submitNew(name, r.get("title"), r.get("description"), r.get("date"), r.get("time"));
+    }
+
     @When("{word} creates a reminder {string} for {string}")
     public void createsAReminder(String name, String title, String due) {
         var parts = due.split(" ");
-        create(name, title, null, parts[0], parts[1]);
+        submitNew(name, title, null, parts[0], parts[1]);
+    }
+
+    @When("{word} creates a reminder {string} for {string} without a description")
+    public void createsAReminderWithoutADescription(String name, String title, String due) {
+        createsAReminder(name, title, due);
     }
 
     @When("{word} creates a reminder with a title of {int} characters")
     public void createsAReminderWithATitleOf(String name, int length) {
-        create(name, "a".repeat(length), null, "2027-01-11", "09:00");
+        submitNew(name, "a".repeat(length), null, "2027-01-11", "09:00");
+    }
+
+    @When("{word} creates a reminder with a title of {int} spaces")
+    public void createsAReminderWithATitleOfSpaces(String name, int length) {
+        submitNew(name, " ".repeat(length), null, "2027-01-11", "09:00");
+    }
+
+    @When("{word} creates a reminder with the title {string}")
+    public void createsAReminderWithTheTitle(String name, String title) {
+        submitNew(name, title, null, "2027-01-11", "09:00");
     }
 
     @When("{word} creates a reminder with a description of {int} characters")
     public void createsAReminderWithADescriptionOf(String name, int length) {
-        create(name, "Pay rent", "a".repeat(length), "2027-01-11", "09:00");
+        submitNew(name, "Pay rent", "a".repeat(length), "2027-01-11", "09:00");
+    }
+
+    @Given("{word} has filled in a valid new reminder")
+    public void hasFilledInAValidNewReminder(String name) {
+        fill(openForm(name), "Pay rent", "Transfer to owner", "2027-01-11", "09:00");
+    }
+
+    @When("{word} clears the {word} and saves")
+    public void clearsAFieldAndSaves(String name, String field) {
+        var site = phones.of(name);
+        input(site, label(field)).fill("");
+        save(site);
+    }
+
+    @When("{word} saves")
+    public void saves(String name) {
+        save(phones.of(name));
+    }
+
+    @Given("the server cannot save reminders")
+    public void theServerCannotSaveReminders() {
+        // the real database refuses every new row, so the real server fails; undone below
+        db.sql("ALTER TABLE reminders ADD CONSTRAINT qa_cannot_save CHECK (false) NOT VALID").update();
+        savingBroken = true;
+    }
+
+    @After
+    public void letTheServerSaveAgain() {
+        if (savingBroken) {
+            db.sql("ALTER TABLE reminders DROP CONSTRAINT qa_cannot_save").update();
+        }
+    }
+
+    @Then("the {word} is pointed out as missing")
+    public void theFieldIsPointedOutAsMissing(String field) {
+        var message = switch (field) {
+            case "title" -> "Enter a title.";
+            case "date" -> "Enter a full date: day, month and year.";
+            case "time" -> "Enter a full time: hours and minutes.";
+            default -> throw new IllegalArgumentException(field);
+        };
+        assertPointedOut(phones.of("Ani"), label(field), message);
+    }
+
+    @Then("{word} is told to choose a future time")
+    public void isToldToChooseAFutureTime(String name) {
+        assertPointedOut(phones.of(name), "Date", "This time has passed. Choose a future date and time.");
+    }
+
+    @Then("{word} sees an error")
+    public void seesAnError(String name) {
+        assertThat(status).isEqualTo(500);
+        assertThat(phones.of(name).getByRole(AriaRole.ALERT))
+                .hasText("We could not save your reminder. Check your connection and try again.");
+    }
+
+    @Then("the form still has everything {word} typed")
+    public void theFormStillHasEverythingTyped(String name) {
+        var site = phones.of(name);
+        assertThat(site).hasURL(Pattern.compile("/reminders/new$"));
+        typed.forEach((label, text) -> assertThat(input(site, label)).hasValue(text));
+        assertThat(saved()).isEmpty();
+    }
+
+    @Then("the reminder is saved with those values")
+    public void theReminderIsSavedWithThoseValues() {
+        theReminderIsSaved();
+    }
+
+    @Then("the list shows the title exactly as {string}")
+    public void theListShowsTheTitleExactlyAs(String title) {
+        var rows = phones.of("Ani").getByRole(AriaRole.LISTITEM);
+        assertThat(rows).hasCount(1);
+        assertThat(rows.getByRole(AriaRole.HEADING)).hasText(title);
+        assertThat(rows.locator("h2 *")).hasCount(0); // no markup was made of it
+    }
+
+    @When("{word} closes the site and opens it again")
+    public void closesTheSiteAndOpensItAgain(String name) {
+        phones.reopen(name);
+    }
+
+    private Page openForm(String name) {
+        var site = phones.of(name);
+        site.navigate("/");
+        site.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("New reminder")).click();
+        assertThat(input(site, "Title")).isVisible();
+        return site;
+    }
+
+    private static String label(String field) {
+        return switch (field) {
+            case "title" -> "Title";
+            case "date" -> "Date";
+            case "time" -> "Time";
+            default -> throw new IllegalArgumentException(field);
+        };
+    }
+
+    private static Locator input(Page site, String label) {
+        return site.getByLabel(label, new Page.GetByLabelOptions().setExact(true));
+    }
+
+    /** Also remembers what the reminder should be stored as. */
+    private void fill(Page site, String title, String description, String date, String time) {
+        typed = new LinkedHashMap<>();
+        typed.put("Title", title);
+        typed.put("Description (optional)", description == null ? "" : description);
+        typed.put("Date", date);
+        typed.put("Time", time);
+        typed.forEach((label, text) -> input(site, label).fill(text));
+        sent = new Saved(title, description,
+                LocalDateTime.parse(date + "T" + time).atZone(phones.zone()).toInstant());
+    }
+
+    /** Presses Save and waits for the server's answer; after a success, for the list. */
+    private void save(Page site) {
+        status = site.waitForResponse(
+                r -> r.url().endsWith("/api/reminders") && r.request().method().equals("POST"),
+                () -> site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click()).status();
+        if (status == 201) {
+            assertThat(site).hasURL(Pattern.compile(":\\d+/$"));
+        }
+    }
+
+    private void submitNew(String name, String title, String description, String date, String time) {
+        var site = openForm(name);
+        fill(site, title, description, date, time);
+        save(site);
+    }
+
+    /** This field is marked and described as wrong, and no other one is. */
+    private void assertPointedOut(Page site, String label, String message) {
+        assertThat(input(site, label)).hasAttribute("aria-invalid", "true");
+        assertThat(input(site, label)).hasAccessibleDescription(message);
+        assertThat(site.getByText(message)).isVisible();
+        assertThat(site.locator("[aria-invalid]")).hasCount(1);
     }
 
     @Then("the request is rejected")

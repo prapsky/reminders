@@ -60,6 +60,15 @@ public class Phones {
         return latest;
     }
 
+    /** This person closes the site and opens it again on the same phone: same cookies, nothing else left. */
+    void reopen(String name) {
+        var context = of(name).context();
+        of(name).close();
+        latest = context.newPage();
+        latest.navigate("/");
+        sites.put(name, latest);
+    }
+
     /** A new phone has no session, so the loaded site shows the sign-in page. */
     static void waitForSignInPage(Page site) {
         site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign in")).waitFor();
