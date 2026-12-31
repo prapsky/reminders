@@ -120,23 +120,77 @@ p + .cancel {
   list-style: none;
 }
 
-.reminders h2 {
+.reminders > li > h2 {
   margin: 0;
   font-size: 1rem;
   line-height: 1.4;
 }
 
-.reminders p {
+.reminders > li > p {
   margin: 0;
   color: var(--color-muted);
   font-size: 0.875rem;
 }
 
-.change {
-  display: inline-block;
-  padding: var(--space) var(--space) var(--space) 0;
+/* The error text of a failed delete takes a line of its own. */
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(var(--space) * 3);
+}
+
+.row-actions > p {
+  flex-basis: 100%;
+}
+
+.change,
+.delete {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.delete {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-error);
+  font-family: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.delete:disabled {
+  cursor: progress;
+}
+
+.dialog {
+  width: min(24rem, calc(100% - var(--space) * 4));
+  padding: calc(var(--space) * 3);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.actions {
+  margin-top: calc(var(--space) * 3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+}
+
+.button.danger {
+  background: var(--color-error);
 }
 
 /* Keeps it apart from the card or button above. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
+import { DeleteReminder } from './DeleteReminder'
 import { Link } from './router'
 
 export type Reminder = { id: number; title: string; description: string | null; dueAt: string }
@@ -53,18 +54,24 @@ export function ReminderList() {
   const list = useRef<HTMLUListElement>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
   const now = useClock(reminders ?? [])
+  const [announcement, setAnnouncement] = useState({ text: '', count: 0 })
+  const [removed, setRemoved] = useState<{ next?: number }>()
+  // A page that was asked for before a delete may still hold the deleted reminder.
+  const deleted = useRef(new Set<number>())
 
-  function show(page: ReminderPage, shown: Reminder[]) {
-    // A reminder that is already shown takes its newest form, and is never listed twice.
-    const byId = new Map([...shown, ...page.data].map((r) => [r.id, r]))
-    setReminders([...byId.values()].sort(inOrder))
+  function show(page: ReminderPage) {
+    setReminders((shown = []) => {
+      // A reminder that is already shown takes its newest form, and is never listed twice.
+      const byId = new Map([...shown, ...page.data].map((r) => [r.id, r]))
+      return [...byId.values()].filter((r) => !deleted.current.has(r.id)).sort(inOrder)
+    })
     setHasMore(page.meta.offset + page.data.length < page.meta.total)
   }
 
   useEffect(() => {
     let current = true
     api<ReminderPage>('/api/reminders').then(
-      (page) => current && show(page, []),
+      (page) => current && show(page),
       () => current && setFailed(true),
     )
     return () => {
@@ -76,6 +83,16 @@ export function ReminderList() {
   useEffect(() => {
     if (firstNew !== undefined) list.current?.querySelector<HTMLElement>(`[data-id="${firstNew}"]`)?.focus()
   }, [firstNew])
+
+  // The row is gone: go on from the one that took its place, unless the user has already moved.
+  useEffect(() => {
+    if (!removed || document.activeElement !== document.body) return
+    const target =
+      list.current?.querySelector<HTMLElement>(`[data-id="${removed.next}"]`) ??
+      moreButton.current ??
+      document.querySelector('h1')
+    target?.focus()
+  }, [removed])
 
   // A disabled button loses focus; give it back.
   useEffect(() => {
@@ -94,12 +111,23 @@ export function ReminderList() {
     setMoreFailed(false)
     try {
       const page = await api<ReminderPage>(`/api/reminders?offset=${Math.max(0, shown.length - OVERLAP)}`)
-      show(page, shown)
+      show(page)
       setFirstNew(page.data.find((r) => !shown.some((old) => old.id === r.id))?.id)
     } catch {
       setMoreFailed(true)
     }
     setBusy(false)
+  }
+
+  function remove(gone: Reminder, when: string) {
+    deleted.current.add(gone.id)
+    // Read the rows as they are now: others may have changed since the click.
+    const rows = [...(list.current?.children ?? [])] as HTMLElement[]
+    const at = rows.findIndex((row) => row.dataset.id === String(gone.id))
+    const next = rows[at + 1] ?? rows[at - 1]
+    setReminders((shown) => shown?.filter((r) => r.id !== gone.id))
+    setAnnouncement({ text: `Reminder ${gone.title}, ${when}, was deleted.`, count: deleted.current.size })
+    setRemoved({ next: next && Number(next.dataset.id) })
   }
 
   const create = (
@@ -118,6 +146,10 @@ export function ReminderList() {
             <div className="skeleton" />
           </div>
         )}
+        {/* The key: two reminders with the same title and time are each announced. */}
+        <p key={announcement.count} className="visually-hidden">
+          {announcement.text}
+        </p>
       </div>
       {!reminders && failed && (
         <div className="card" role="alert">
@@ -127,7 +159,7 @@ export function ReminderList() {
           </button>
         </div>
       )}
-      {reminders?.length === 0 && (
+      {reminders?.length === 0 && !hasMore && (
         <div className="card">
           {/* A bell; the text beside it says it all. */}
           <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -137,29 +169,35 @@ export function ReminderList() {
           {create}
         </div>
       )}
-      {!!reminders?.length && (
+      {reminders && (reminders.length > 0 || hasMore) && (
         <>
           {create}
           {/* Safari drops the list meaning of a list without bullets, unless the role says it. */} {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles */}
           <ul className="reminders" role="list" ref={list}>
-            {reminders.map((r) => (
-              <li key={r.id} className="card" data-id={r.id} tabIndex={-1}>
-                <h2 id={`title-${r.id}`}>{r.title}</h2>
-                <p>
-                  <time id={`due-${r.id}`} dateTime={r.dueAt}>{formatDue(new Date(r.dueAt), now)}</time>
-                  {Date.parse(r.dueAt) <= now && <span className="past">Past</span>}
-                </p>
-                {/* Named with title and time: two reminders can have the same title. */}
-                <Link
-                  to={`/reminders/${r.id}`}
-                  id={`change-${r.id}`}
-                  className="change"
-                  aria-labelledby={`change-${r.id} title-${r.id} due-${r.id}`}
-                >
-                  Change
-                </Link>
-              </li>
-            ))}
+            {reminders.map((r) => {
+              const when = formatDue(new Date(r.dueAt), now)
+              return (
+                <li key={r.id} className="card" data-id={r.id} tabIndex={-1}>
+                  <h2 id={`title-${r.id}`}>{r.title}</h2>
+                  <p>
+                    <time id={`due-${r.id}`} dateTime={r.dueAt}>{when}</time>
+                    {Date.parse(r.dueAt) <= now && <span className="past">Past</span>}
+                  </p>
+                  <div className="row-actions">
+                    {/* Named with title and time: two reminders can have the same title. */}
+                    <Link
+                      to={`/reminders/${r.id}`}
+                      id={`change-${r.id}`}
+                      className="change"
+                      aria-labelledby={`change-${r.id} title-${r.id} due-${r.id}`}
+                    >
+                      Change
+                    </Link>
+                    <DeleteReminder id={r.id} title={r.title} when={when} onDeleted={() => remove(r, when)} />
+                  </div>
+                </li>
+              )
+            })}
           </ul>
           {moreFailed && (
             <p className="error" role="alert">

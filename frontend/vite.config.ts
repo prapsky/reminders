@@ -7,5 +7,5 @@ export default defineConfig({
   build: { assetsInlineLimit: 0 },
   // `vite preview` uses this proxy too.
   server: { proxy: { '/api': 'http://localhost:8080' } },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', setupFiles: './src/test-setup.ts' },
 })
