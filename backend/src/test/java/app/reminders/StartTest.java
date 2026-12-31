@@ -1,0 +1,40 @@
+package app.reminders;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.net.ConnectException;
+import java.net.Socket;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.env.StandardEnvironment;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class StartTest {
+    @LocalServerPort
+    int port;
+
+    @Test
+    void listensOnlyOnTheLoopbackAddress() throws Exception {
+        new Socket("127.0.0.1", port).close();
+        // a server on all addresses would answer on the IPv6 loopback too
+        assertThatThrownBy(() -> new Socket("::1", port)).isInstanceOf(ConnectException.class);
+    }
+
+    @Test
+    void doesNotStartWithoutDatabaseSettings() {
+        var environment = new StandardEnvironment();
+        environment.getPropertySources().remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
+        environment.getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+        var application = new SpringApplication(RemindersApplication.class);
+        application.setEnvironment(environment);
+        application.setWebApplicationType(WebApplicationType.NONE);
+
+        assertThatThrownBy(application::run)
+                .hasMessage("Database settings are missing. Set the environment variables "
+                        + "SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD");
+    }
+}

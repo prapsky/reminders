@@ -1,0 +1,65 @@
+package app.reminders;
+
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
+import org.junit.platform.launcher.LauncherSession;
+import org.junit.platform.launcher.LauncherSessionListener;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/** A real PostgreSQL of our own, for the test run and for the local start. */
+public class TestPostgres implements LauncherSessionListener {
+    private EmbeddedPostgres postgres;
+
+    @Override
+    public void launcherSessionOpened(LauncherSession session) {
+        postgres = start(null);
+    }
+
+    @Override
+    public void launcherSessionClosed(LauncherSession session) {
+        try {
+            postgres.close();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** For tests that share the database: every table of the application is empty again, ids start at 1. */
+    static void emptyTables(JdbcClient db) {
+        db.sql("""
+                DO $$
+                DECLARE tables text;
+                BEGIN
+                    SELECT string_agg(format('%I', tablename), ', ') INTO tables FROM pg_tables
+                    WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history';
+                    IF tables IS NOT NULL THEN
+                        EXECUTE 'TRUNCATE ' || tables || ' RESTART IDENTITY CASCADE';
+                    END IF;
+                END $$
+                """).update();
+    }
+
+    /**
+     * Starts PostgreSQL and points the application at it. System properties win over environment variables, so
+     * neither tests nor the local start can reach a database named in the shell.
+     *
+     * @param data where the data is kept between starts; null = thrown away at the end
+     */
+    static EmbeddedPostgres start(Path data) {
+        try {
+            var builder = EmbeddedPostgres.builder();
+            if (data != null) {
+                builder.setDataDirectory(data.toAbsolutePath()).setCleanDataDirectory(false);
+            }
+            var postgres = builder.start();
+            System.setProperty("spring.datasource.url", postgres.getJdbcUrl("postgres", "postgres"));
+            System.setProperty("spring.datasource.username", "postgres");
+            System.setProperty("spring.datasource.password", "");
+            return postgres;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}
