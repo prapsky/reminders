@@ -24,7 +24,7 @@ public class RunnerCheckSteps {
     public void opensTheSite(String zone) {
         page = phones.newPhone(ZoneId.of(zone)).newPage();
         page.navigate("/");
-        assertThat(page.getByText("Server status: ok")).isVisible();
+        Phones.waitForSignInPage(page);
         assertThat(page.evaluate("[innerWidth, innerHeight].join('x')")).isEqualTo("390x844");
     }
 

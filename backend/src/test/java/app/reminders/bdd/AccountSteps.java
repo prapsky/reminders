@@ -29,6 +29,8 @@ public class AccountSteps {
     private final JdbcClient db;
     private final List<String> accounts = new ArrayList<>(); // the addresses the Given steps gave an account
     private Response signUp; // the server's answer to the last use of the create-account page
+    private Attempt attempt; // what was last typed into the sign-in page
+    private Response answer; // and what the server answered
 
     public AccountSteps(Phones phones, JdbcClient db) {
         this.phones = phones;
@@ -66,6 +68,43 @@ public class AccountSteps {
         createAccount(site, address(name));
         assertThat(api(site, "DELETE", "/api/session", null).status()).isEqualTo(204);
         assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(401);
+        site.navigate("/"); // the site as a signed-out person finds it
+        Phones.waitForSignInPage(site);
+    }
+
+    @When("{word} signs in with a wrong password")
+    public void signsInWithAWrongPassword(String name) {
+        attempt = new Attempt(address(name), "wrong-password");
+        answer = useTheSignInPage(phones.of(name), attempt);
+    }
+
+    @When("{word} signs in with an email that has no account")
+    public void signsInWithAnEmailThatHasNoAccount(String name) {
+        attempt = new Attempt("nobody@example.com", PASSWORD);
+        assertThat(userAddresses()).doesNotContain(attempt.email());
+        answer = useTheSignInPage(phones.of(name), attempt);
+    }
+
+    @Then("{word} stays signed out and can try again")
+    public void staysSignedOutAndCanTryAgain(String name) {
+        var site = phones.of(name);
+        assertThat(answer.status()).isEqualTo(401);
+        assertThat(site).hasURL(Pattern.compile("/sign-in$"));
+        assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(401);
+        // a second try reaches the server again
+        assertThat(useTheSignInPage(site, attempt).status()).isEqualTo(401);
+    }
+
+    @Then("{word} sees a message that does not say which of the two was wrong")
+    public void seesAMessageThatDoesNotSayWhichWasWrong(String name) {
+        var site = phones.of(name);
+        assertThat(answer.text()).isEqualTo("{\"error\":\"wrong_credentials\",\"fields\":{}}");
+        assertThat(site.getByRole(AriaRole.ALERT)).hasText("The email address or password is not correct.");
+        assertThat(field(site, "Email")).not().hasAttribute("aria-invalid", "true");
+        assertThat(field(site, "Password")).not().hasAttribute("aria-invalid", "true");
+        // and the right pair still gets in
+        assertThat(useTheSignInPage(site, new Attempt(address(name), PASSWORD)).status()).isEqualTo(200);
+        assertThat(signOutButton(site)).isVisible();
     }
 
     @When("{word} tries to create an account with email {string} and password {string}")
@@ -117,25 +156,46 @@ public class AccountSteps {
         assertThat(site).hasURL(Pattern.compile("/sign-in$"));
     }
 
-    // The sign-in page is ticket 13: the attempts go from the phone's page to the real API.
     @When("{word} signs in with a wrong password too many times")
     public void signsInWithAWrongPasswordTooManyTimes(String name) {
         for (int i = 0; i < 5; i++) { // PLAN.md decision 9
-            assertThat(signIn(name, "wrong-password").status()).as("attempt %d", i + 1).isEqualTo(401);
+            signsInWithAWrongPassword(name);
+            assertThat(answer.status()).as("attempt %d", i + 1).isEqualTo(401);
         }
     }
 
-    // Ticket 13 adds the message on the page.
     @Then("{word} must wait before trying again")
     public void mustWaitBeforeTryingAgain(String name) {
-        var refused = signIn(name, PASSWORD); // the right one
+        var site = phones.of(name);
+        var right = new Attempt(address(name), PASSWORD);
+        var refused = useTheSignInPage(site, right);
         assertThat(refused.status()).isEqualTo(429);
-        assertThat(refused.body()).contains("too_many_attempts");
-        assertThat(refused.retryAfter()).isEqualTo("900"); // the clock stands still
-        assertThat(api(phones.of(name), "GET", "/api/account", null).status()).isEqualTo(401);
+        assertThat(refused.text()).contains("too_many_attempts");
+        assertThat(refused.headerValue("retry-after")).isEqualTo("900"); // the clock stands still
+        assertThat(site.getByRole(AriaRole.ALERT))
+                .hasText("Too many failed sign-ins. Try again in 15 minutes.");
+        assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(401);
         // and it is a wait, not a locked account
         phones.setTime(phones.now().plus(Duration.ofMinutes(15)));
-        assertThat(signIn(name, PASSWORD).status()).isEqualTo(200);
+        assertThat(useTheSignInPage(site, right).status()).isEqualTo(200);
+        assertThat(signOutButton(site)).isVisible();
+    }
+
+    /** The email and password on the sign-in page, sent with its button; the server's answer. */
+    private static Response useTheSignInPage(Page site, Attempt attempt) {
+        field(site, "Email").fill(attempt.email());
+        field(site, "Password").fill(attempt.password());
+        return site.waitForResponse(
+                r -> r.url().endsWith("/api/session") && r.request().method().equals("POST"),
+                () -> site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign in")).click());
+    }
+
+    private static Locator field(Page site, String label) {
+        return site.getByLabel(label, new Page.GetByLabelOptions().setExact(true));
+    }
+
+    private static Locator signOutButton(Page site) {
+        return site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign out"));
     }
 
     private static String address(String name) {
@@ -161,11 +221,9 @@ public class AccountSteps {
                 () -> site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Create account")).click());
     }
 
-    private ApiAnswer signIn(String name, String password) {
-        return api(phones.of(name), "POST", "/api/session", Map.of("email", address(name), "password", password));
-    }
+    private record Attempt(String email, String password) {}
 
-    private record ApiAnswer(int status, String retryAfter, String body) {}
+    private record ApiAnswer(int status) {}
 
     /** A request from the phone's own page: its cookies and its CSRF token, as the site sends them. */
     private static ApiAnswer api(Page site, String method, String path, Map<String, String> body) {
@@ -177,13 +235,9 @@ public class AccountSteps {
                     headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
                     body: body ? JSON.stringify(body) : undefined,
                   })
-                  return {
-                    status: response.status,
-                    retryAfter: response.headers.get('Retry-After'),
-                    body: await response.text(),
-                  }
+                  return { status: response.status }
                 }
                 """, Arrays.asList(method, path, body));
-        return new ApiAnswer((Integer) answer.get("status"), (String) answer.get("retryAfter"), (String) answer.get("body"));
+        return new ApiAnswer((Integer) answer.get("status"));
     }
 }

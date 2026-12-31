@@ -16,7 +16,7 @@ From the repository root, in a macOS or Linux shell:
 
     npm --prefix frontend ci --ignore-scripts && npm --prefix frontend run build && (cd backend && ./mvnw spring-boot:test-run)
 
-It builds the site, then starts the database and the backend. When the log says `Started RemindersApplication`, open http://localhost:8080. The page shows `Server status: ok`. Press Ctrl+C to stop.
+It builds the site, then starts the database and the backend. When the log says `Started RemindersApplication`, open http://localhost:8080. The page asks you to sign in; "Create an account" makes a first account. Press Ctrl+C to stop.
 
 - To see it at phone size in Chrome: open the developer tools and switch on the device toolbar.
 - The site answers only on this computer, on port 8080, which must be free.

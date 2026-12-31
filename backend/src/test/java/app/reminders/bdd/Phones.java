@@ -5,6 +5,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.options.AriaRole;
 import io.cucumber.java.After;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -53,9 +54,14 @@ public class Phones {
     Page open(String name, ZoneId phoneZone) {
         latest = newPhone(phoneZone).newPage();
         latest.navigate("/");
-        latest.getByText("Server status: ok").waitFor(); // loaded, so the CSRF cookie is there
+        waitForSignInPage(latest); // loaded, so the CSRF cookie is there
         sites.put(name, latest);
         return latest;
+    }
+
+    /** A new phone has no session, so the loaded site shows the sign-in page. */
+    static void waitForSignInPage(Page site) {
+        site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign in")).waitFor();
     }
 
     /** The site on this person's phone. */
