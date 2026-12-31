@@ -31,9 +31,9 @@ public class RemindersApplication {
                 .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail));
     }
 
-    /** Runs before the connection pool is built, whose own message does not say what to set. */
+    /** Runs before the connection pool is built, whose message does not say what to set. Reads the push ones too. */
     @Bean
-    static BeanFactoryPostProcessor requireDatabaseSettings(Environment environment) {
+    static BeanFactoryPostProcessor requireSettings(Environment environment) {
         return factory -> {
             String missing = Stream.of("url", "username", "password")
                     .filter(name -> !environment.containsProperty("spring.datasource." + name))
@@ -42,6 +42,7 @@ public class RemindersApplication {
             if (!missing.isEmpty()) {
                 throw new IllegalStateException("Database settings are missing. Set the environment variables " + missing);
             }
+            factory.registerSingleton("pushSettings", PushSettings.from(environment));
         };
     }
 

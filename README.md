@@ -21,6 +21,7 @@ It builds the site, then starts the database and the backend. When the log says 
 - To see it at phone size in Chrome: open the developer tools and switch on the device toolbar.
 - The site answers only on this computer, on port 8080, which must be free.
 - The data stays in `backend/.localdb/`. To start empty, stop the site and delete that folder.
+- The first start makes the key pair for notifications and keeps it there, in `push-keys.properties`.
 - After a hard kill (`kill -9`, a crash), the old database is still running. The next start fails with `lock file "postmaster.pid" already exists` and stops it; start once more and it works.
 
 ## Tests and scenarios
@@ -36,6 +37,6 @@ The frontend's own tests and lint are in `frontend/README.md`.
 
 ## With your own PostgreSQL
 
-`./mvnw spring-boot:run` in `backend/`, or the jar, needs `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`. It listens on 127.0.0.1 unless `SERVER_ADDRESS` says otherwise.
+`./mvnw spring-boot:run` in `backend/`, or the jar, needs `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, and a key pair for notifications in `REMINDERS_PUSH_PUBLIC_KEY` and `REMINDERS_PUSH_PRIVATE_KEY`: a VAPID pair, P-256, as base64url (`npx web-push generate-vapid-keys` prints one). Keep it: with another pair, subscribed phones are no longer reached. `REMINDERS_PUSH_ALLOWED_HOSTS` replaces the list of push services in `application.properties`. It listens on 127.0.0.1 unless `SERVER_ADDRESS` says otherwise.
 
 The PostgreSQL binaries in `backend/pom.xml` cover x86-64 and Apple silicon; another ARM machine needs its own `embedded-postgres-binaries-*` artifact.

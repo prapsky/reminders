@@ -1,0 +1,88 @@
+package app.reminders;
+
+import java.math.BigInteger;
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.Signature;
+import java.security.spec.ECPoint;
+import java.security.spec.ECPrivateKeySpec;
+import java.security.spec.ECPublicKeySpec;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.springframework.core.env.Environment;
+
+/**
+ * The server's VAPID key pair (PLAN.md decision 30) and the hosts a phone's endpoint may be on. A host entry is
+ * {@code name} or {@code *.name}, with {@code :port} only for an endpoint on that port.
+ */
+record PushSettings(String publicKey, String privateKey, List<String> allowedHosts) {
+    private static final Pattern HOST =
+            Pattern.compile("(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)*(:[1-9][0-9]{0,4})?");
+
+    /** @throws IllegalStateException saying what to set; it never repeats a key */
+    static PushSettings from(Environment environment) {
+        String publicKey = value(environment, "public-key");
+        String privateKey = value(environment, "private-key");
+        String missing = Stream.of("public-key", "private-key")
+                .filter(name -> value(environment, name).isEmpty())
+                .map(PushSettings::variable)
+                .collect(Collectors.joining(", "));
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("Push settings are missing. Set the environment variables " + missing);
+        }
+        checkPair(publicKey, privateKey);
+        List<String> hosts = Arrays.stream(value(environment, "allowed-hosts").split(",", -1))
+                .map(host -> host.strip().toLowerCase(Locale.ROOT))
+                .toList();
+        if (!hosts.stream().allMatch(host -> HOST.matcher(host).matches())) {
+            throw new IllegalStateException(variable("allowed-hosts")
+                    + " must be a comma-separated list of host names, each name, *.name or name:port");
+        }
+        return new PushSettings(publicKey, privateKey, hosts);
+    }
+
+    private static String value(Environment environment, String name) {
+        return environment.getProperty("reminders.push." + name, "").strip();
+    }
+
+    private static String variable(String name) {
+        return "REMINDERS_PUSH_" + name.toUpperCase(Locale.ROOT).replace('-', '_');
+    }
+
+    /** Signs with the one and verifies with the other. */
+    private static void checkPair(String publicKey, String privateKey) {
+        ECPoint point = P256.point(publicKey);
+        if (point == null) {
+            throw new IllegalStateException(
+                    variable("public-key") + " is not an uncompressed P-256 public key: 65 bytes, base64url");
+        }
+        byte[] bytes = P256.decode(privateKey, 32);
+        BigInteger number = bytes == null ? BigInteger.ZERO : new BigInteger(1, bytes);
+        if (number.signum() == 0 || number.compareTo(P256.CURVE.getOrder()) >= 0) {
+            throw new IllegalStateException(
+                    variable("private-key") + " is not a P-256 private key: 32 bytes, base64url");
+        }
+        try {
+            var keys = KeyFactory.getInstance("EC");
+            var signature = Signature.getInstance("SHA256withECDSA");
+            signature.initSign(keys.generatePrivate(new ECPrivateKeySpec(number, P256.CURVE)));
+            byte[] signed = signature.sign();
+            signature.initVerify(keys.generatePublic(new ECPublicKeySpec(point, P256.CURVE)));
+            if (!signature.verify(signed)) {
+                throw new IllegalStateException(
+                        variable("public-key") + " and " + variable("private-key") + " do not belong together");
+            }
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("The push key pair could not be checked", e);
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "PushSettings"; // the private key must not reach a log
+    }
+}

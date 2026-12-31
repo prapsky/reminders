@@ -16,6 +16,7 @@ public class TestPostgres implements LauncherSessionListener {
     @Override
     public void launcherSessionOpened(LauncherSession session) {
         postgres = start(null);
+        usePushKeys(TestPushKeys.generate());
     }
 
     @Override
@@ -25,6 +26,12 @@ public class TestPostgres implements LauncherSessionListener {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** Like the database settings: system properties, so a pair named in the shell is not used. */
+    public static void usePushKeys(TestPushKeys keys) {
+        System.setProperty("reminders.push.public-key", keys.publicKey());
+        System.setProperty("reminders.push.private-key", keys.privateKey());
     }
 
     /** For tests that share the database: every table of the application is empty again, ids start at 1. */

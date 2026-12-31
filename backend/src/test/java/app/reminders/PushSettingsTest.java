@@ -1,0 +1,84 @@
+package app.reminders;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.env.MockEnvironment;
+
+class PushSettingsTest {
+    private static final TestPushKeys KEYS = TestPushKeys.generate();
+
+    private static MockEnvironment environment(String publicKey, String privateKey, String hosts) {
+        return new MockEnvironment()
+                .withProperty("reminders.push.public-key", publicKey)
+                .withProperty("reminders.push.private-key", privateKey)
+                .withProperty("reminders.push.allowed-hosts", hosts);
+    }
+
+    @Test
+    void aPairThatBelongsTogetherIsAccepted() {
+        for (int i = 0; i < 50; i++) { // some numbers have a leading zero byte
+            var keys = TestPushKeys.generate();
+
+            var settings = PushSettings.from(
+                    environment(keys.publicKey(), keys.privateKey(), "fcm.googleapis.com, *.push.apple.com"));
+
+            assertThat(settings.publicKey()).isEqualTo(keys.publicKey());
+            assertThat(settings.allowedHosts()).isEqualTo(List.of("fcm.googleapis.com", "*.push.apple.com"));
+        }
+    }
+
+    @Test
+    void missingKeysAreNamed() {
+        assertThatThrownBy(() -> PushSettings.from(environment("", " ", "fcm.googleapis.com")))
+                .hasMessage("Push settings are missing. Set the environment variables "
+                        + "REMINDERS_PUSH_PUBLIC_KEY, REMINDERS_PUSH_PRIVATE_KEY");
+    }
+
+    @Test
+    void theTwoHalvesMustBelongTogether() {
+        var other = TestPushKeys.generate();
+
+        assertThatThrownBy(() -> PushSettings.from(
+                        environment(KEYS.publicKey(), other.privateKey(), "fcm.googleapis.com")))
+                .hasMessage("REMINDERS_PUSH_PUBLIC_KEY and REMINDERS_PUSH_PRIVATE_KEY do not belong together")
+                .hasNoCause();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "not base64 !", "AAAA",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", // 0
+        "__________________________________________8" // larger than the group order
+    })
+    void aPrivateKeyThatIsNoneIsRefusedWithoutRepeatingIt(String privateKey) {
+        assertThatThrownBy(() -> PushSettings.from(environment(KEYS.publicKey(), privateKey, "fcm.googleapis.com")))
+                .hasMessage("REMINDERS_PUSH_PRIVATE_KEY is not a P-256 private key: 32 bytes, base64url")
+                .hasNoCause();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"AAAA", "%%%"})
+    void aPublicKeyThatIsNoneIsRefused(String publicKey) {
+        assertThatThrownBy(() -> PushSettings.from(environment(publicKey, KEYS.privateKey(), "fcm.googleapis.com")))
+                .hasMessage("REMINDERS_PUSH_PUBLIC_KEY is not an uncompressed P-256 public key: 65 bytes, base64url");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "*", "*.", "https://fcm.googleapis.com", "a.com,,b.com", "a..com"})
+    void anAllowedHostListThatIsNoneIsRefused(String hosts) {
+        assertThatThrownBy(() -> PushSettings.from(environment(KEYS.publicKey(), KEYS.privateKey(), hosts)))
+                .hasMessageStartingWith("REMINDERS_PUSH_ALLOWED_HOSTS");
+    }
+
+    @Test
+    void theTextFormShowsNoKey() {
+        var settings = PushSettings.from(environment(KEYS.publicKey(), KEYS.privateKey(), "fcm.googleapis.com"));
+
+        assertThat(settings.toString()).doesNotContain(KEYS.privateKey());
+    }
+}
