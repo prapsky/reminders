@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, SIGNED_OUT } from './api'
 import { Link, navigate, usePath } from './router'
-import { NewReminder } from './ReminderForm'
+import { EditReminder, NewReminder } from './ReminderForm'
 import { ReminderList } from './ReminderList'
 import { SignIn, SignOut, SignUp, type Account } from './AccountForms'
 
@@ -83,11 +83,17 @@ export function App() {
       page = <NewReminder />
       break
     default:
-      page = (
-        <p>
-          This page is not ready yet. <Link to="/">Go to the start page</Link>
-        </p>
-      )
+      if (path.startsWith('/reminders/')) {
+        title = 'Change reminder'
+        // The key: another reminder's address starts afresh.
+        page = <EditReminder key={path} id={path.slice('/reminders/'.length)} />
+      } else {
+        page = (
+          <p>
+            This page is not ready yet. <Link to="/">Go to the start page</Link>
+          </p>
+        )
+      }
   }
 
   useEffect(() => {

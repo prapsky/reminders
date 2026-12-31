@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { api, type ApiError, type FieldCode } from './api'
 import { Field } from './Field'
+import type { Reminder } from './ReminderList'
 import { Link, navigate } from './router'
 import { fieldError, useSubmit } from './useSubmit'
 
@@ -31,8 +33,13 @@ function failureMessage({ code, fields }: ApiError) {
   return 'We could not save your reminder. Check your connection and try again.'
 }
 
+type FormProps = {
+  initial?: Omit<ReminderInput, 'timeZone'>
+  onSave: (input: ReminderInput, stillOpen: () => boolean) => Promise<void>
+}
+
 /** The fields of a reminder. `onSave` sends them and leaves the page; what it throws is shown here. */
-function ReminderForm({ onSave }: { onSave: (input: ReminderInput, stillOpen: () => boolean) => Promise<void> }) {
+function ReminderForm({ initial, onSave }: FormProps) {
   const { form, busy, failure, submit } = useSubmit((data) => {
     const text = (name: string) => String(data.get(name))
     return onSave(
@@ -56,10 +63,16 @@ function ReminderForm({ onSave }: { onSave: (input: ReminderInput, stillOpen: ()
     // The server checks the fields and names every wrong one, so no browser bubbles.
     // No `maxLength`: it counts differently from the server and cuts pasted text silently.
     <form ref={form} className="card" noValidate onSubmit={submit}>
-      <Field label="Title" name="title" required autoComplete="off" error={error('title')} />
-      <Field label="Description (optional)" name="description" multiline error={error('description')} />
-      <Field label="Date" name="date" type="date" required error={error('date')} />
-      <Field label="Time" name="time" type="time" required error={error('time')} />
+      <Field label="Title" name="title" required autoComplete="off" defaultValue={initial?.title} error={error('title')} />
+      <Field
+        label="Description (optional)"
+        name="description"
+        multiline
+        defaultValue={initial?.description}
+        error={error('description')}
+      />
+      <Field label="Date" name="date" type="date" required defaultValue={initial?.date} error={error('date')} />
+      <Field label="Time" name="time" type="time" required defaultValue={initial?.time} error={error('time')} />
       {otherFailure && (
         <p className="error" role="alert">
           {failureMessage(failure)}
@@ -84,5 +97,100 @@ export function NewReminder() {
         if (stillOpen()) navigate('/', { replace: true })
       }}
     />
+  )
+}
+
+// The moment as the date and time inputs take it, in the phone's time zone, whatever its language.
+// shortcut: a time that occurs twice is read by the server as the first one (decision 13), so an unchanged
+// reminder at the second one moves an hour. Only a zone change leads there; a fix needs an offset in the contract.
+function inputsOf({ title, description, dueAt }: Reminder) {
+  const due = new Date(dueAt)
+  const two = (n: number) => String(n).padStart(2, '0')
+  return {
+    title,
+    description: description ?? '',
+    date: `${due.getFullYear()}-${two(due.getMonth() + 1)}-${two(due.getDate())}`,
+    time: `${two(due.getHours())}:${two(due.getMinutes())}`,
+  }
+}
+
+// The button or form that had focus is about to go away.
+const focusHeading = () => document.querySelector('h1')?.focus()
+
+const back = (
+  <Link to="/" className="cancel">
+    Back to your reminders
+  </Link>
+)
+
+// An address that is no reminder's number is refused as `invalid_input`.
+const isGone = ({ code }: ApiError) => code === 'not_found' || code === 'invalid_input'
+
+export function EditReminder({ id }: { id: string }) {
+  const valid = /^\d+$/.test(id)
+  const [found, setFound] = useState<Reminder | 'loading' | 'failed' | 'missing'>(valid ? 'loading' : 'missing')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!valid) return
+    let current = true
+    api<Reminder>(`/api/reminders/${id}`).then(
+      (reminder) => current && setFound(reminder),
+      (error: ApiError) => current && setFound(isGone(error) ? 'missing' : 'failed'),
+    )
+    return () => {
+      current = false
+    }
+  }, [id, valid, attempt])
+
+  function retry() {
+    focusHeading()
+    setFound('loading')
+    setAttempt((n) => n + 1)
+  }
+
+  return (
+    <>
+      {/* Stays mounted, so screen readers hear the change. A div: `<output>` may not hold blocks. */} {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
+      <div role="status">
+        {found === 'loading' && (
+          <div className="card">
+            <p className="visually-hidden">Loading your reminder</p>
+            <div className="skeleton" />
+          </div>
+        )}
+      </div>
+      {found === 'failed' && (
+        <div className="card" role="alert">
+          <p className="error">We could not load this reminder. Check your connection and try again.</p>
+          <button type="button" className="button" onClick={retry}>
+            Try again
+          </button>
+          {back}
+        </div>
+      )}
+      {found === 'missing' && (
+        <div className="card" role="alert">
+          <p>This reminder was not found. It may have been deleted.</p>
+          {back}
+        </div>
+      )}
+      {typeof found === 'object' && (
+        <ReminderForm
+          initial={inputsOf(found)}
+          onSave={async (input, stillOpen) => {
+            try {
+              await api(`/api/reminders/${id}`, { method: 'PUT', body: input })
+            } catch (error) {
+              if ((error as ApiError).code !== 'not_found' || !stillOpen()) throw error
+              focusHeading()
+              setFound('missing')
+              return
+            }
+            if (stillOpen()) navigate('/', { replace: true })
+          }}
+        />
+      )}
+    </>
   )
 }

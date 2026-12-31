@@ -109,6 +109,12 @@ a.button {
   padding: var(--space);
 }
 
+/* Alone under a text: in line with it. */
+p + .cancel {
+  margin-left: 0;
+  padding-left: 0;
+}
+
 .reminders {
   padding: 0;
   list-style: none;
@@ -124,6 +130,18 @@ a.button {
   margin: 0;
   color: var(--color-muted);
   font-size: 0.875rem;
+}
+
+.change {
+  display: inline-block;
+  padding: var(--space) var(--space) var(--space) 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Keeps it apart from the card or button above. */
+.sign-out {
+  margin-top: calc(var(--space) * 3);
 }
 
 .past {

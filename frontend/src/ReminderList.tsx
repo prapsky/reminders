@@ -144,11 +144,20 @@ export function ReminderList() {
           <ul className="reminders" role="list" ref={list}>
             {reminders.map((r) => (
               <li key={r.id} className="card" data-id={r.id} tabIndex={-1}>
-                <h2>{r.title}</h2>
+                <h2 id={`title-${r.id}`}>{r.title}</h2>
                 <p>
-                  <time dateTime={r.dueAt}>{formatDue(new Date(r.dueAt), now)}</time>
+                  <time id={`due-${r.id}`} dateTime={r.dueAt}>{formatDue(new Date(r.dueAt), now)}</time>
                   {Date.parse(r.dueAt) <= now && <span className="past">Past</span>}
                 </p>
+                {/* Named with title and time: two reminders can have the same title. */}
+                <Link
+                  to={`/reminders/${r.id}`}
+                  id={`change-${r.id}`}
+                  className="change"
+                  aria-labelledby={`change-${r.id} title-${r.id} due-${r.id}`}
+                >
+                  Change
+                </Link>
               </li>
             ))}
           </ul>
