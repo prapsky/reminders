@@ -1,8 +1,6 @@
 package app.reminders;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -23,9 +21,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** The wait after failed sign-ins (PLAN.md decision 9): 5 per email and address, 50 per address, 15 minutes. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -39,8 +38,13 @@ class SignInLimitTest {
     @MockitoBean
     Clock clock;
 
-    @MockitoSpyBean
+    // cheap hashes: hundreds of attempts, and the cost changes no limit. PasswordCostTest proves the real one.
+    @TestBean
     PasswordEncoder passwords;
+
+    static PasswordEncoder passwords() {
+        return new BCryptPasswordEncoder(4);
+    }
 
     private final HttpClient client = HttpClient.newHttpClient();
     private static final String TOKEN = "3f1c9a52-6f0e-4a4e-9d55-2f4b8f7d0c11";
@@ -163,16 +167,5 @@ class SignInLimitTest {
 
         assertThat(statuses).filteredOn(s -> s == 401).hasSize(5);
         assertThat(statuses).filteredOn(s -> s == 429).hasSize(15);
-    }
-
-    @Test
-    void anUnknownEmailIsCheckedAgainstAHashOfTheSameCost() throws Exception {
-        Mockito.clearInvocations(passwords);
-
-        fail("nobody@example.com", 1);
-
-        var hash = org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(passwords).matches(any(), hash.capture());
-        assertThat(hash.getValue()).startsWith("$2a$12$");
     }
 }
