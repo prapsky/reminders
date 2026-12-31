@@ -7,6 +7,14 @@ type State = 'unsupported' | 'denied' | 'ask' | 'waiting' | 'failed' | 'on' | 't
 // An iPhone browser tab has none of these until the site is on the Home Screen.
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
+// The devices where only a site opened from the Home Screen can have web push.
+// An iPad calls itself a Mac, but no Mac has a touch screen.
+function appleDevice() {
+  const agent = navigator.userAgent
+  if (agent.includes('iPhone')) return 'iPhone'
+  if (agent.includes('iPad') || (agent.includes('Macintosh') && navigator.maxTouchPoints > 1)) return 'iPad'
+}
+
 /** What the browser itself says, before any attempt to subscribe. */
 function permitted(): State {
   if (!supported()) return 'unsupported'
@@ -126,11 +134,7 @@ export function Notifications({ state, allow }: ReturnType<typeof usePhone>) {
     // Stays mounted, so screen readers hear each change. A div: `<output>` may not hold blocks.
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
     <div role="status" ref={region} tabIndex={-1}>
-      {state === 'unsupported' && (
-        <div className="card">
-          <p>This browser cannot show notifications, so your reminders will not notify you. You can still save them.</p>
-        </div>
-      )}
+      {state === 'unsupported' && <Unsupported />}
       {state === 'denied' && (
         <div className="card">
           <p>
@@ -164,6 +168,47 @@ export function Notifications({ state, allow }: ReturnType<typeof usePhone>) {
           <p>Notifications are on. Your reminders will notify you in this browser.</p>
         </div>
       )}
+    </div>
+  )
+}
+
+// One message for each case: how to get notifications, or that there are none here.
+function Unsupported() {
+  const device = appleDevice()
+  const system = device === 'iPad' ? 'iPadOS' : 'iOS'
+  if (!device)
+    return (
+      <div className="card">
+        <p>This browser cannot show notifications, so your reminders will not notify you. You can still save them.</p>
+      </div>
+    )
+  // Apple's own: true when the site was opened from the Home Screen. Still unsupported there: the system is too old.
+  if ((navigator as Navigator & { standalone?: boolean }).standalone)
+    return (
+      <div className="card">
+        <p>
+          Your reminders will not notify you. You can still save them. To get notifications, update this {device} to{' '}
+          {system} 16.4 or later (Settings, General, Software Update).
+        </p>
+      </div>
+    )
+  return (
+    <div className="card">
+      <p>Your reminders will not notify you yet. To get notifications on this {device}:</p>
+      <ol className="steps" aria-label="Add this site to your Home Screen">
+        <li>
+          In Safari, tap the <strong>Share</strong> button (a square with an arrow pointing up). If you do not see it,
+          tap the three dots first.
+        </li>
+        <li>
+          Tap <strong>Add to Home Screen</strong>. You may have to scroll down, or tap <strong>View More</strong>.
+        </li>
+        <li>
+          Tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, leave it on.
+        </li>
+        <li>Open Reminders from its new icon, sign in, and allow notifications.</li>
+      </ol>
+      <p className="hint">This needs {system} 16.4 or later. You can still save reminders here.</p>
     </div>
   )
 }

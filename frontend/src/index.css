@@ -63,6 +63,10 @@ main > .card:last-child {
   margin-bottom: 0;
 }
 
+.steps {
+  padding-left: calc(var(--space) * 3);
+}
+
 .error {
   color: var(--color-error);
 }
