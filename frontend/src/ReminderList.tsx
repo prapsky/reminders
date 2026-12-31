@@ -129,6 +129,10 @@ export function ReminderList() {
       )}
       {reminders?.length === 0 && (
         <div className="card">
+          {/* A bell; the text beside it says it all. */}
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0" />
+          </svg>
           <p>You have no reminders yet.</p>
           {create}
         </div>

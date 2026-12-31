@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { api, ApiError, type FieldCode } from './api'
 import { Field } from './Field'
 import { Link } from './router'
+import { fieldError, useSubmit } from './useSubmit'
 
 export type Account = { email: string }
 
@@ -29,46 +30,25 @@ type Form = {
 }
 
 function AccountForm({ path, onSignedIn, submitLabel, busyLabel, password, failureMessage }: Form) {
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<ApiError>()
-  const form = useRef<HTMLFormElement>(null)
+  const { form, busy, failure, submit } = useSubmit(
+    async (data) => {
+      const body = { email: data.get('email'), password: data.get('password') }
+      onSignedIn(await api<Account>(path, { method: 'POST', body }))
+    },
+    // After `forbidden`, this may also find that another tab has signed in.
+    () => api<Account>('/api/account').then(onSignedIn),
+  )
 
   const taken = failure?.code === 'email_taken'
-  const wrong = (name: 'email' | 'password') => {
-    const code = failure?.fields[name]
-    return code && (messages[name][code] ?? 'Check this field.')
-  }
   const emailError = taken ? (
     <>
       This email address already has an account. <Link to="/sign-in">Sign in instead</Link>.
     </>
   ) : (
-    wrong('email')
+    fieldError(failure, messages, 'email')
   )
-  const passwordError = wrong('password')
+  const passwordError = fieldError(failure, messages, 'password')
   const otherFailure = failure && !emailError && !passwordError
-
-  // After a failed save, go to the first wrong field, or back to the button.
-  useEffect(() => {
-    if (failure) form.current?.querySelector<HTMLElement>('[aria-invalid], button')?.focus()
-  }, [failure])
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    setBusy(true)
-    setFailure(undefined)
-    try {
-      const body = { email: data.get('email'), password: data.get('password') }
-      onSignedIn(await api<Account>(path, { method: 'POST', body }))
-    } catch (error) {
-      const refused = error as ApiError
-      // A stale CSRF cookie: this sets a new one, or finds that another tab has signed in.
-      if (refused.code === 'forbidden') await api<Account>('/api/account').then(onSignedIn, () => {})
-      setFailure(refused)
-      setBusy(false)
-    }
-  }
 
   return (
     // The server checks the fields and names every wrong one, so no browser bubbles.

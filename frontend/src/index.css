@@ -93,6 +93,22 @@ a.button {
   color: var(--color-text);
 }
 
+.icon {
+  width: 3rem;
+  height: 3rem;
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cancel {
+  display: inline-block;
+  margin-left: calc(var(--space) * 2);
+  padding: var(--space);
+}
+
 .reminders {
   padding: 0;
   list-style: none;
@@ -130,8 +146,12 @@ a.button {
   font-weight: 500;
 }
 
-.field input {
+.field input,
+.field textarea {
+  display: block;
   width: 100%;
+  /* iOS gives date and time inputs a width of their own. */
+  min-width: 0;
   min-height: 3rem;
   padding: var(--space) calc(var(--space) * 2);
   border: 1px solid var(--color-input-border);
@@ -141,7 +161,12 @@ a.button {
   font: inherit;
 }
 
-.field input[aria-invalid] {
+.field textarea {
+  border-radius: var(--radius-card);
+  resize: vertical;
+}
+
+.field [aria-invalid] {
   border-color: var(--color-error);
 }
 
