@@ -83,6 +83,19 @@ test('a tap closes the notification and opens the site at / when no tab is open'
   expect(openWindow.mock.calls).toEqual([['/']])
 })
 
+// Without this, the browser may stop the worker before the site is open.
+test('the worker stays alive until the tap has opened the site', async () => {
+  const { fire, openWindow } = worker()
+  let opened = () => {}
+  openWindow.mockImplementation(() => new Promise<null>((resolve) => (opened = () => resolve(null))))
+  let finished = false
+  const event = fire('notificationclick', click()).then(() => (finished = true))
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(finished).toBe(false)
+  opened()
+  await event
+})
+
 // The tab is not moved to `/`: that would throw away a half-written reminder.
 test('a tap brings an open tab of the site to the front instead of opening one', async () => {
   const open = tab('/reminders/new')
