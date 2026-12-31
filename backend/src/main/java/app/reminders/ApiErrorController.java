@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
 import org.springframework.boot.webmvc.error.ErrorController;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -29,6 +30,9 @@ class ApiErrorController implements ErrorController {
     @ExceptionHandler
     void refused(ApiException e, HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setAttribute(REFUSAL, e);
+        if (e.retryAfter != null) {
+            response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(e.retryAfter));
+        }
         response.sendError(e.status.value());
     }
 

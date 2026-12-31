@@ -14,7 +14,7 @@ Maven and PostgreSQL need no installing: `./mvnw` fetches Maven, and the build b
 
 From the repository root, in a macOS or Linux shell:
 
-    npm --prefix frontend ci --ignore-scripts && npm --prefix frontend run build && (cd backend && ./mvnw spring-boot:test-run -Dspring-boot.run.main-class=app.reminders.LocalApp)
+    npm --prefix frontend ci --ignore-scripts && npm --prefix frontend run build && (cd backend && ./mvnw spring-boot:test-run)
 
 It builds the site, then starts the database and the backend. When the log says `Started RemindersApplication`, open http://localhost:8080. The page shows `Server status: ok`. Press Ctrl+C to stop.
 

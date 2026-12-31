@@ -67,7 +67,7 @@ class AccountTest {
 
     private static String sessionCookie(HttpResponse<String> response) {
         return response.headers().allValues("set-cookie").stream()
-                .filter(c -> c.startsWith("JSESSIONID="))
+                .filter(c -> c.startsWith("SESSION="))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no session cookie"));
     }
@@ -173,7 +173,7 @@ class AccountTest {
 
         assertThat(response.statusCode()).isEqualTo(409);
         assertThat(response.body()).isEqualTo(body("email_taken"));
-        assertThat(response.headers().allValues("set-cookie")).noneMatch(c -> c.startsWith("JSESSIONID"));
+        assertThat(response.headers().allValues("set-cookie")).noneMatch(c -> c.startsWith("SESSION="));
         assertThat(accounts()).isEqualTo(1);
     }
 

@@ -27,7 +27,7 @@ class SecurityConfig {
         return http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/account").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/account", "/api/session").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()) // the site's static files: the sign-in page must load signed out
                 .addFilterAfter(new BodyLimitFilter(), HeaderWriterFilter.class) // so a 413 has the headers too

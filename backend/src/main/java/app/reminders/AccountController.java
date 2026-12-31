@@ -7,7 +7,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.CookieSerializer.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -19,8 +23,8 @@ class AccountController {
     private static final Pattern EMAIL =
             Pattern.compile("[^@\\p{Z}\\p{C}]+@[^@.\\p{Z}\\p{C}]+(\\.[^@.\\p{Z}\\p{C}]+)+");
 
-    record SignUp(String email, String password) {
-        SignUp {
+    record Credentials(String email, String password) {
+        Credentials {
             email = email == null ? "" : email.strip(); // the password is never stripped
             password = password == null ? "" : password;
         }
@@ -47,7 +51,7 @@ class AccountController {
 
         @Override
         public String toString() {
-            return "SignUp"; // Spring prints request bodies at debug level
+            return "Credentials"; // Spring prints request bodies at debug level
         }
     }
 
@@ -56,16 +60,29 @@ class AccountController {
     private final UserRepository users;
     private final PasswordEncoder passwords;
     private final SignIn signIn;
+    private final CookieSerializer cookies;
 
-    AccountController(UserRepository users, PasswordEncoder passwords, SignIn signIn) {
+    AccountController(UserRepository users, PasswordEncoder passwords, SignIn signIn, CookieSerializer cookies) {
+        this.cookies = cookies;
         this.users = users;
         this.passwords = passwords;
         this.signIn = signIn;
     }
 
+    /** The site calls this at every start, so the cookie is renewed here: it lasts 400 days from the last visit. */
+    @GetMapping("/api/account")
+    Account get(
+            @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        String email = users.findEmail(user.id()).orElseThrow(ApiException::signedOut);
+        cookies.writeCookieValue(new CookieValue(request, response, request.getSession().getId()));
+        return new Account(email);
+    }
+
     @PostMapping("/api/account")
     @ResponseStatus(HttpStatus.CREATED)
-    Account create(@RequestBody SignUp body, HttpServletRequest request, HttpServletResponse response) {
+    Account create(@RequestBody Credentials body, HttpServletRequest request, HttpServletResponse response) {
         var fields = body.invalidFields();
         if (!fields.isEmpty()) {
             throw ApiException.invalid(fields);

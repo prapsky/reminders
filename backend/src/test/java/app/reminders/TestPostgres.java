@@ -47,7 +47,7 @@ public class TestPostgres implements LauncherSessionListener {
      *
      * @param data where the data is kept between starts; null = thrown away at the end
      */
-    static EmbeddedPostgres start(Path data) {
+    public static EmbeddedPostgres start(Path data) {
         try {
             var builder = EmbeddedPostgres.builder();
             if (data != null) {

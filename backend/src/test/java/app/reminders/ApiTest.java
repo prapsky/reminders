@@ -63,7 +63,7 @@ class ApiTest {
         assertThat(response.body()).isEqualTo(SIGNED_OUT);
         assertThat(response.headers().firstValue("content-type")).hasValue("application/json");
         assertThat(xsrfToken(response)).isNotBlank();
-        assertThat(response.headers().allValues("set-cookie")).noneMatch(c -> c.startsWith("JSESSIONID"));
+        assertThat(response.headers().allValues("set-cookie")).noneMatch(c -> c.startsWith("SESSION="));
     }
 
     @ParameterizedTest
