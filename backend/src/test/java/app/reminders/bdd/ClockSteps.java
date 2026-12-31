@@ -1,0 +1,34 @@
+package app.reminders.bdd;
+
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.When;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
+public class ClockSteps {
+    static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    private final Phones phones;
+
+    public ClockSteps(Phones phones) {
+        this.phones = phones;
+    }
+
+    @Given("the current time is {string} in time zone {string}")
+    public void theCurrentTimeIs(String time, String zone) {
+        phones.zone(ZoneId.of(zone));
+        theTimeIs(time);
+    }
+
+    @Given("the time is now {string}")
+    public void theTimeIs(String time) {
+        phones.setTime(LocalDateTime.parse(time, TIME).atZone(phones.zone()).toInstant());
+    }
+
+    // shortcut: only moves the clock; the ticket that sends notifications must make this wait for the sender
+    @When("the time becomes {string}")
+    public void theTimeBecomes(String time) {
+        theTimeIs(time);
+    }
+}

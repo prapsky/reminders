@@ -27,7 +27,7 @@ public class TestPostgres implements LauncherSessionListener {
     }
 
     /** For tests that share the database: every table of the application is empty again, ids start at 1. */
-    static void emptyTables(JdbcClient db) {
+    public static void emptyTables(JdbcClient db) {
         db.sql("""
                 DO $$
                 DECLARE tables text;
