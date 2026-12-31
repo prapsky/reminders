@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, ApiError } from './api'
+import { api, ApiError, SIGNED_OUT } from './api'
 import { Link, navigate, usePath } from './router'
-import { SignUp, type Account } from './SignUp'
+import { SignIn, SignOut, SignUp, type Account } from './AccountForms'
+
+// Every other page needs an account.
+const openPages = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
 
 // `null` is a signed-out visitor.
 type Session = { state: 'loading' } | { state: 'error' } | { state: 'ready'; account: Account | null }
@@ -11,10 +14,19 @@ export function App() {
   const [attempt, setAttempt] = useState(0)
   const account = session.state === 'ready' ? session.account : null
   const requested = usePath()
-  // A signed-in user has no use for the sign-up page.
-  const path = account && requested === '/sign-up' ? '/' : requested
+  let path = requested
+  // A signed-in user has no use for these two.
+  if (account && (requested === '/sign-in' || requested === '/sign-up')) path = '/'
+  if (session.state === 'ready' && !account && !openPages.includes(requested)) path = '/sign-in'
   const heading = useRef<HTMLHeadingElement>(null)
   const shown = useRef(path)
+
+  // Any request may find that the session has ended: signed out, signed out elsewhere, or expired.
+  useEffect(() => {
+    const ended = () => setSession({ state: 'ready', account: null })
+    window.addEventListener(SIGNED_OUT, ended)
+    return () => window.removeEventListener(SIGNED_OUT, ended)
+  }, [])
 
   // Also sets the CSRF cookie that every POST, PUT and DELETE needs.
   useEffect(() => {
@@ -49,17 +61,16 @@ export function App() {
   let page: ReactNode
   switch (path) {
     case '/':
-      page = account ? (
-        <p>You are signed in.</p>
-      ) : (
+      page = (
         <div className="card">
-          {/* The server has just answered. The BDD runner's check looks for this text. */}
-          <p>Server status: ok</p>
-          <p>
-            <Link to="/sign-up">Create an account</Link>
-          </p>
+          <p>You are signed in.</p>
+          <SignOut onSignedOut={() => setSession({ state: 'ready', account: null })} />
         </div>
       )
+      break
+    case '/sign-in':
+      title = 'Sign in'
+      page = <SignIn onSignedIn={signedIn} />
       break
     case '/sign-up':
       title = 'Create account'

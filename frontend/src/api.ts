@@ -21,15 +21,21 @@ export class ApiError extends Error {
   override name = 'ApiError'
   code: ErrorCode
   fields: FieldErrors
+  /** Seconds, from the Retry-After header of `too_many_attempts`. */
+  retryAfter?: number
 
-  constructor(code: ErrorCode = 'server_error', fields: FieldErrors = {}) {
+  constructor(code: ErrorCode = 'server_error', fields: FieldErrors = {}, retryAfter?: number) {
     super(code)
     this.code = code
     this.fields = fields
+    this.retryAfter = retryAfter
   }
 }
 
 type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown }
+
+/** Fired on `window` when a request finds no session, so that one listener can handle it for every page. */
+export const SIGNED_OUT = 'reminders:signed-out'
 
 /** Resolves with the reply, typed by the caller from CONTRACT.md, or undefined for 204. */
 export async function api<T>(path: string, { method = 'GET', body }: Options = {}): Promise<T> {
@@ -42,6 +48,7 @@ export async function api<T>(path: string, { method = 'GET', body }: Options = {
 
   let ok: boolean
   let reply: unknown
+  let retryAfter: number | undefined
   try {
     const res = await fetch(path, {
       method,
@@ -52,6 +59,7 @@ export async function api<T>(path: string, { method = 'GET', body }: Options = {
     })
     if (res.status === 204) return undefined as T
     ok = res.ok
+    retryAfter = Number(res.headers.get('Retry-After')) || undefined
     reply = await res.json()
   } catch {
     throw new ApiError()
@@ -59,6 +67,7 @@ export async function api<T>(path: string, { method = 'GET', body }: Options = {
 
   if (ok) return reply as T
   const { error, fields } = (reply ?? {}) as { error?: ErrorCode; fields?: FieldErrors }
-  if (error && errorCodes.includes(error)) throw new ApiError(error, fields ?? {})
+  if (error === 'signed_out') window.dispatchEvent(new Event(SIGNED_OUT))
+  if (error && errorCodes.includes(error)) throw new ApiError(error, fields ?? {}, retryAfter)
   throw new ApiError()
 }
