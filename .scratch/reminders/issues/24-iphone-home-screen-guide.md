@@ -1,6 +1,6 @@
 # 24: iphone-home-screen-guide
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
 Blocked by: 23
 Requirements: FR-5.5

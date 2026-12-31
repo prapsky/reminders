@@ -1,6 +1,6 @@
 # 26: send-due-reminders
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 16, 25
 Requirements: FR-5.1, FR-5.4, G-4

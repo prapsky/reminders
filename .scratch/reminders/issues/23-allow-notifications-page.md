@@ -1,6 +1,6 @@
 # 23: allow-notifications-page
 
-Status: claimed
+Status: resolved
 Worker: frontend
 Blocked by: 17, 22
 Requirements: FR-5.6
@@ -11,8 +11,8 @@ Tests: the page, through the user's actions
 Ask after a tap, send the subscription after each sign-in, warn when refused or not supported.
 
 Done when:
-- [ ] The site asks for permission, and warns the user if it is refused or not supported
+- [x] The site asks for permission, and warns the user if it is refused or not supported
 
-## Check
+## Answer
 
-qateam: scenario and "Done when" pass (`c4a2e0c`). Open: the card touches the "New reminder" button, 0 px between them.
+Commit `32fa7cd`, space under the card `7539af1`, scenario `c4a2e0c`. A real subscription was stored from desktop Chrome. Breaking the subscribing code on purpose makes a test fail in every place tried. qateam: PASS.
