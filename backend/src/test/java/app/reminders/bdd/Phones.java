@@ -44,6 +44,7 @@ public class Phones {
                 .setDeviceScaleFactor(3)
                 .setIsMobile(true)
                 .setHasTouch(true)
+                .setLocale("en-US") // not the language of the computer that runs the test
                 .setTimezoneId(phoneZone.getId()));
         context.clock().setFixedTime(clock.millis()); // Date stands still like the server, timers still run
         contexts.add(context);

@@ -1,19 +1,29 @@
 package app.reminders.bdd;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
+import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Reminders, created by a request from the person's own phone. */
 public class ReminderSteps {
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US);
+    private static final DateTimeFormatter CLOCK_TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.US);
     private final Phones phones;
     private final JdbcClient db;
     private int status; // of the last create request
@@ -22,6 +32,86 @@ public class ReminderSteps {
     public ReminderSteps(Phones phones, JdbcClient db) {
         this.phones = phones;
         this.db = db;
+    }
+
+    @Given("{word} has these reminders, created in this order:")
+    public void hasTheseReminders(String name, List<Map<String, String>> reminders) {
+        reminders.forEach(r -> hasAReminderFor(name, r.get("title"), r.get("due")));
+    }
+
+    @Given("{word} has a reminder {string} for {string}")
+    public void hasAReminderFor(String name, String title, String due) {
+        createsAReminder(name, title, due);
+        assertThat(status).isEqualTo(201);
+    }
+
+    @Given("another user {string} has a reminder {string}")
+    public void anotherUserHasAReminder(String name, String title) {
+        var site = phones.open(name, phones.zone());
+        var account = Map.of("email", name.toLowerCase(Locale.ROOT) + "@example.com", "password", "abcd1234");
+        assertThat(AccountSteps.api(site, "POST", "/api/account", account).status()).isEqualTo(201);
+        hasAReminderFor(name, title, "2027-01-11 09:00");
+    }
+
+    @Given("{word} has no reminders")
+    public void hasNoReminders(String name) {
+        assertThat(db.sql("SELECT count(*) FROM reminders JOIN users u ON u.id = user_id WHERE u.email = ?")
+                .param(name.toLowerCase(Locale.ROOT) + "@example.com")
+                .query(Long.class).single()).isZero();
+    }
+
+    @When("{word} opens the list")
+    public void opensTheList(String name) {
+        phones.of(name).navigate("/");
+    }
+
+    @Then("the list shows, in this order:")
+    public void theListShowsInThisOrder(List<Map<String, String>> expected) {
+        var rows = phones.of("Ani").getByRole(AriaRole.LISTITEM);
+        assertThat(rows).hasCount(expected.size());
+        for (int i = 0; i < expected.size(); i++) {
+            var due = LocalDateTime.parse(expected.get(i).get("due"), ClockSteps.TIME);
+            assertThat(rows.nth(i).getByRole(AriaRole.HEADING)).hasText(expected.get(i).get("title"));
+            // as an en-US phone writes it; the comma or "at" between day and time is the browser's choice
+            assertThat(rows.nth(i).locator("time")).hasText(Pattern.compile("^" + DAY.format(due) + "\\D+"
+                    + CLOCK_TIME.format(due).replace(" ", "\\s") + "$"));
+        }
+    }
+
+    @Then("{string} is not shown")
+    public void isNotShown(String title) {
+        var site = phones.of("Ani");
+        // only once the list is there does an absent title mean anything
+        assertThat(site.getByText("You have no reminders yet.")).isVisible();
+        assertThat(site.getByText(title)).hasCount(0);
+        assertThat(db.sql("SELECT title FROM reminders").query(String.class).list()).contains(title);
+    }
+
+    @Then("{word} sees a short message and a way to create a reminder")
+    public void seesAShortMessageAndAWayToCreate(String name) {
+        var site = phones.of(name);
+        assertThat(site.getByText("You have no reminders yet.")).isVisible();
+        var create = site.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("New reminder"));
+        assertThat(create).isVisible();
+        create.click(); // the page behind it is ticket 17
+        assertThat(site).hasURL(Pattern.compile("/reminders/new$"));
+    }
+
+    @Then("{string} is shown and marked as past")
+    public void isShownAndMarkedAsPast(String title) {
+        var row = row(phones.of("Ani"), title);
+        assertThat(row).isVisible();
+        assertThat(row.getByText("Past", new Locator.GetByTextOptions().setExact(true))).isVisible();
+    }
+
+    @Then("{string} appears in {word}'s list")
+    public void appearsInTheList(String title, String name) {
+        assertThat(row(phones.of(name), title)).isVisible();
+    }
+
+    private static Locator row(Page site, String title) {
+        return site.getByRole(AriaRole.LISTITEM).filter(new Locator.FilterOptions()
+                .setHas(site.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName(title).setExact(true))));
     }
 
     @When("a create request is sent for {word} with the date {string}")

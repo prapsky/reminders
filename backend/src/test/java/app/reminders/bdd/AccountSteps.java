@@ -72,6 +72,42 @@ public class AccountSteps {
         Phones.waitForSignInPage(site);
     }
 
+    @When("{word} creates an account with email {string} and a password of {int} characters")
+    public void createsAnAccount(String name, String email, int length) {
+        useTheCreateAccountPage(phones.of(name), email, "a".repeat(length));
+    }
+
+    @Then("an account is created for {word}")
+    public void anAccountIsCreatedFor(String name) {
+        assertThat(signUp.status()).isEqualTo(201);
+        accounts.add(address(name));
+        assertThat(userAddresses()).containsExactlyElementsOf(accounts);
+    }
+
+    @Then("{word} is signed in and sees an empty list")
+    public void isSignedInAndSeesAnEmptyList(String name) {
+        var site = phones.of(name);
+        assertThat(signOutButton(site)).isVisible();
+        assertThat(site.getByText("You have no reminders yet.")).isVisible();
+        assertThat(site.getByRole(AriaRole.LISTITEM)).hasCount(0);
+        assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(200);
+    }
+
+    @Given("{word} has signed out")
+    public void hasSignedOut(String name) {
+        var site = phones.of(name);
+        site.navigate("/");
+        signOutButton(site).click();
+        Phones.waitForSignInPage(site);
+        assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(401);
+    }
+
+    @When("{word} signs in with their email and password")
+    public void signsInWithTheirEmailAndPassword(String name) {
+        answer = useTheSignInPage(phones.of(name), new Attempt(address(name), PASSWORD));
+        assertThat(answer.status()).isEqualTo(200);
+    }
+
     @When("{word} signs in with a wrong password")
     public void signsInWithAWrongPassword(String name) {
         attempt = new Attempt(address(name), "wrong-password");
