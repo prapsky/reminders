@@ -2,26 +2,48 @@ package app.reminders;
 
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.Map;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * The one place that turns a status into the contract's error body. Spring MVC, Spring Security, the firewall,
  * our filters and unhandled exceptions all end here through the servlet error dispatch.
  */
 @RestController
+@RestControllerAdvice
 class ApiErrorController implements ErrorController {
     record ErrorBody(String error, Map<String, String> fields) {}
+
+    private static final String REFUSAL = ApiErrorController.class.getName() + ".refusal";
+
+    /** Keeps the code and the fields for the error dispatch below. */
+    @ExceptionHandler
+    void refused(ApiException e, HttpServletRequest request, HttpServletResponse response) throws IOException {
+        request.setAttribute(REFUSAL, e);
+        response.sendError(e.status.value());
+    }
+
+    /** A body that cannot be read. Spring would log the parser's message, which quotes the body, password and all. */
+    @ExceptionHandler
+    void unreadable(HttpMessageNotReadableException e, HttpServletResponse response) throws IOException {
+        response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+    }
 
     @RequestMapping("/error")
     ResponseEntity<ErrorBody> error(HttpServletRequest request) {
         // no status attribute: someone asked for /error itself
         int status = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE) instanceof Integer s ? s : 404;
-        String code = switch (status) {
+        ApiException refusal = (ApiException) request.getAttribute(REFUSAL);
+        String code = refusal != null ? refusal.code : switch (status) {
             case 401 -> "signed_out";
             case 403 -> "forbidden";
             case 404 -> "not_found";
@@ -31,6 +53,6 @@ class ApiErrorController implements ErrorController {
         // the type is set so that the Accept header cannot turn the reply into something else
         return ResponseEntity.status(status)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(new ErrorBody(code, Map.of()));
+                .body(new ErrorBody(code, refusal != null ? refusal.fields : Map.of()));
     }
 }
