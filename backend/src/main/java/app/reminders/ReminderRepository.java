@@ -1,0 +1,34 @@
+package app.reminders;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class ReminderRepository {
+    private static final RowMapper<Reminder> TO_REMINDER = (rs, row) -> new Reminder(
+            rs.getLong(ReminderQueries.ID),
+            rs.getString(ReminderQueries.TITLE),
+            rs.getString(ReminderQueries.DESCRIPTION),
+            rs.getObject(ReminderQueries.DUE_AT, OffsetDateTime.class).toInstant());
+
+    private final JdbcClient db;
+
+    ReminderRepository(JdbcClient db) {
+        this.db = db;
+    }
+
+    private JdbcClient.StatementSpec prepare(ReminderQueries.Query query) {
+        return db.sql(query.sql()).params(query.params());
+    }
+
+    long count(long userId) {
+        return prepare(ReminderQueries.count(userId)).query(Long.class).single();
+    }
+
+    List<Reminder> list(long userId, Paging paging) {
+        return prepare(ReminderQueries.list(userId, paging)).query(TO_REMINDER).list();
+    }
+}

@@ -1,0 +1,114 @@
+package app.reminders;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+/** The controller behind real security, with a fake in place of the list service. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class ReminderControllerTest {
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    JdbcClient db;
+
+    @MockitoBean
+    ReminderListService service;
+
+    @TestBean
+    PasswordEncoder passwords; // every case creates an account; PasswordCostTest proves the real cost
+
+    static PasswordEncoder passwords() {
+        return new BCryptPasswordEncoder(4);
+    }
+
+    private SignedInClient ani; // user 1
+
+    @BeforeEach
+    void signUp() throws Exception {
+        TestPostgres.emptyTables(db);
+        ani = SignedInClient.signUp(port, "ani@example.com");
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {
+        "-,               100, 0",
+        "?limit=&offset=, 100, 0",
+        "?limit=1,        1,   0",
+        "?limit=100&offset=999999999, 100, 999999999"
+    })
+    void theServiceGetsTheUserOfTheSessionAndTheTypedPage(String query, int limit, int offset) throws Exception {
+        var paging = new Paging(limit, offset);
+        when(service.list(1, paging)).thenReturn(new ReminderListService.ReminderPage(List.of(), 0, paging));
+
+        var response = ani.get("/api/reminders" + (query == null ? "" : query));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        verify(service).list(1, paging);
+    }
+
+    @Test
+    void theReplyShowsWhatTheServiceUsedNotWhatWasAsked() throws Exception {
+        when(service.list(anyLong(), any())).thenReturn(new ReminderListService.ReminderPage(
+                List.of(new Reminder(9, "Pay rent", null, Instant.parse("2027-01-11T02:00:00Z"))),
+                8,
+                new Paging(5, 3)));
+
+        assertThat(ani.get("/api/reminders?limit=50&userId=2").body()).isEqualTo(
+                "{\"data\":[{\"id\":9,\"title\":\"Pay rent\",\"description\":null,\"dueAt\":\"2027-01-11T02:00:00Z\"}],"
+                        + "\"meta\":{\"total\":8,\"limit\":5,\"offset\":3}}");
+        verify(service).list(1, new Paging(50, 0));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "limit=0, limit",
+        "limit=101, limit",
+        "limit=abc, limit",
+        "limit=-1, limit",
+        "limit=%2B5, limit",
+        "limit=1.5, limit",
+        "limit=9999999999, limit",
+        "limit=1&limit=2, limit",
+        "offset=-1, offset",
+        "offset=abc, offset",
+        "offset=9999999999, offset"
+    })
+    void anInvalidParameterIsNamedAndReachesNothing(String query, String field) throws Exception {
+        var response = ani.get("/api/reminders?" + query);
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body())
+                .isEqualTo("{\"error\":\"invalid_input\",\"fields\":{\"" + field + "\":\"not_valid\"}}");
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void anUnexpectedErrorSaysNothingAboutTheCause() throws Exception {
+        when(service.list(anyLong(), any())).thenThrow(new IllegalStateException("secret cause"));
+
+        var response = ani.get("/api/reminders");
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+    }
+}
