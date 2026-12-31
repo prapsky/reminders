@@ -1,6 +1,6 @@
 # Tasks: Reminders
 
-Based on `PRD.md` (approved 2026-12-31). Test cases are in `reminders.feature`.
+Based on `PRD.md` (approved 2026-12-31, sign-in revised the same day). Test cases are in `reminders.feature`.
 
 A task is finished when everything under "Done when" is true and its test cases pass.
 
@@ -8,31 +8,30 @@ A task is finished when everything under "Done when" is true and its test cases 
 
 | No. | Task name | Result | Needs first |
 |-----|-----------|--------|-------------|
-| 1 | `phone-test` | We know sign-in and notifications work on real phones | – |
+| 1 | `phone-test` | We know notifications work on real phones | – |
 | 2 | `project-setup` | An empty site is online and can run tests | `phone-test` |
-| 3 | `google-sign-in` | Users can sign in and out | `project-setup` |
-| 4 | `list-reminders` | Users see their own reminders | `google-sign-in` |
+| 3 | `email-sign-in` | Users can create an account, sign in and sign out | `project-setup` |
+| 4 | `list-reminders` | Users see their own reminders | `email-sign-in` |
 | 5 | `create-reminder` | Users can create a reminder | `list-reminders` |
 | 6 | `change-reminder` | Users can change a reminder | `create-reminder` |
 | 7 | `delete-reminder` | Users can delete a reminder | `create-reminder` |
 | 8 | `notification-permission` | Users can allow notifications | `create-reminder` |
 | 9 | `send-notifications` | Reminders notify when due | `change-reminder`, `delete-reminder`, `notification-permission` |
 | 10 | `delete-account` | Users can delete their account | `send-notifications` |
-| 11 | `load-test` | The site can handle 10,000 users | `send-notifications` |
-| 12 | `real-phone-check` | Everything works on real phones | `delete-account` |
-| 13 | `one-week-trial` | The site is ready for more users | `load-test`, `real-phone-check` |
+| 11 | `reset-password` | Users can get back in when they forget their password | `send-notifications` |
+| 12 | `load-test` | The site can handle 10,000 users | `send-notifications` |
+| 13 | `real-phone-check` | Everything works on real phones | `delete-account`, `reset-password` |
+| 14 | `one-week-trial` | The site is ready for more users | `load-test`, `real-phone-check` |
 
 ## Task details
 
 ### 1. `phone-test`
 
-Build a small throwaway page to test the riskiest parts first.
+Build a small throwaway page to test the riskiest part first: notifications.
 
-Done when, on a real iPhone (from the Home Screen) and a real Android phone:
-- Google sign-in works.
-- A notification arrives while the site is closed.
+Done when a notification arrives while the site is closed, on a real iPhone (from the Home Screen) and a real Android phone.
 
-If either fails, stop and update the PRD before continuing.
+If it fails on either phone, stop and update the PRD before continuing.
 
 ### 2. `project-setup`
 
@@ -42,13 +41,17 @@ Done when:
 - An empty React.js site opens on a phone through a secure (HTTPS) link, and can get a reply from the backend.
 - The test cases in `reminders.feature` can be run with one command, even if they do not pass yet.
 
-### 3. `google-sign-in`
+### 3. `email-sign-in`
 
 PRD: FR-6
 
 Done when:
-- The first Google sign-in creates an account; later sign-ins use the same account.
-- If sign-in is cancelled or fails, the user sees a message and can try again.
+- A new user can create an account with an email address and a password; later sign-ins use the same account.
+- The email and password rules are checked on the server, and the user sees which field is wrong.
+- An email address can have only one account.
+- After a wrong email or password, the user sees a message that does not say which was wrong, and can try again.
+- After repeated failed sign-ins, the user must wait before trying again.
+- Passwords are stored only as a secure hash.
 - Users can sign out.
 - The server rejects requests from visitors who are not signed in.
 
@@ -123,7 +126,18 @@ Done when:
 - The account and all its reminders are permanently deleted.
 - No more notifications are sent for that account.
 
-### 11. `load-test`
+### 11. `reset-password`
+
+PRD: FR-6
+
+Done when:
+- The email-sending service is chosen and written down.
+- A user can ask for a reset link by email and set a new password with it.
+- The site shows the same message whether or not the email address has an account.
+- The link works once, for 1 hour.
+- After the reset, the old password no longer works and the user is signed out on every phone.
+
+### 12. `load-test`
 
 PRD: General and section 7
 
@@ -131,13 +145,13 @@ Done when 10,000 reminders due in the same minute are each sent exactly once, wi
 
 Use test phones or a fake notification service, not real users.
 
-### 12. `real-phone-check`
+### 13. `real-phone-check`
 
 PRD: FR-5, FR-6 and General
 
 Done when all test cases tagged `@real-phone` pass in Safari on iPhone and Chrome on Android.
 
-### 13. `one-week-trial`
+### 14. `one-week-trial`
 
 PRD: section 7
 

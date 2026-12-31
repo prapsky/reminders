@@ -1,4 +1,4 @@
-# BDD test cases for PRD.md (approved 2026-12-31)
+# BDD test cases for PRD.md (approved 2026-12-31, sign-in revised the same day)
 #
 # Every scenario has one type tag: @positive, @negative or @edge.
 # @FR-1 to @FR-6 and @general point to the PRD section being tested.
@@ -11,7 +11,7 @@ Feature: Reminders
 
   Background:
     Given the current time is "2027-01-10 08:00" in time zone "Asia/Jakarta"
-    And "Ani" is signed in with Google on a phone in time zone "Asia/Jakarta"
+    And "Ani" is signed in on a phone in time zone "Asia/Jakarta"
     And that phone allows notifications
 
   @FR-1
@@ -337,22 +337,21 @@ Feature: Reminders
       And the notification for "Pay rent" is still due at "2027-01-11 02:00" UTC
 
   @FR-6
-  Rule: Use a Google account
+  Rule: Use an account with email and password
 
     @positive
-    Scenario: The first sign-in creates an account
+    Scenario: Create an account
       Given "Dewi" has never used the site
-      When Dewi signs in with Google
+      When Dewi creates an account with email "dewi@example.com" and a password of 8 characters
       Then an account is created for Dewi
-      And Dewi sees an empty list
+      And Dewi is signed in and sees an empty list
 
     @positive
     Scenario: A returning user sees their reminders
       Given Ani has a reminder "Pay rent" for "2027-01-11 09:00"
       And Ani has signed out
-      When Ani signs in with the same Google account
+      When Ani signs in with their email and password
       Then "Pay rent" appears in Ani's list
-      And no second account is created
 
     @positive
     Scenario: Delete an account
@@ -363,16 +362,75 @@ Feature: Reminders
       Then no notification has been sent for "Pay rent"
 
     @negative
-    Scenario Outline: Google sign-in does not finish
-      Given "Dewi" is signed out
-      When <problem>
-      Then Dewi stays signed out
-      And Dewi sees a message and a way to try again
+    Scenario Outline: An account needs a valid email and password
+      Given "Dewi" has never used the site
+      When Dewi tries to create an account with email "<email>" and password "<password>"
+      Then no account is created
+      And Dewi sees that the <field> is wrong
 
       Examples:
-        | problem                     |
-        | Dewi cancels Google sign-in |
-        | Google sign-in fails        |
+        | email            | password | field    |
+        |                  | abcd1234 | email    |
+        | dewi             | abcd1234 | email    |
+        | dewi@example.com |          | password |
+        | dewi@example.com | abcd123  | password |
+
+    @negative
+    Scenario Outline: An email address can have only one account
+      Given "Dewi" has an account with email "dewi@example.com"
+      When a visitor tries to create an account with email "<email>"
+      Then no second account is created
+      And the visitor is told to sign in instead
+
+      Examples:
+        | email            |
+        | dewi@example.com |
+        | Dewi@Example.com |
+
+    @negative
+    Scenario Outline: Sign in with a wrong email or password
+      Given "Dewi" has an account and is signed out
+      When Dewi signs in with <mistake>
+      Then Dewi stays signed out and can try again
+      And Dewi sees a message that does not say which of the two was wrong
+
+      Examples:
+        | mistake                      |
+        | a wrong password             |
+        | an email that has no account |
+
+    @negative
+    Scenario: Too many failed sign-ins
+      Given "Dewi" has an account and is signed out
+      When Dewi signs in with a wrong password too many times
+      Then Dewi must wait before trying again
+
+    @positive
+    Scenario: Reset a forgotten password
+      Given "Dewi" has an account and is signed in on another phone
+      When Dewi asks for a password reset link
+      And Dewi sets a new password with the link from the email
+      Then Dewi can sign in with the new password
+      And Dewi cannot sign in with the old password
+      And Dewi is signed out on the other phone
+
+    @negative
+    Scenario Outline: A reset link that no longer works
+      Given "Dewi" has a password reset link that <state>
+      When Dewi tries to set a new password with the link
+      Then the password is not changed
+      And Dewi can ask for a new link
+
+      Examples:
+        | state                         |
+        | was already used              |
+        | was sent more than 1 hour ago |
+
+    @negative
+    Scenario: Ask for a reset link with an email that has no account
+      When a visitor asks for a password reset link for an email that has no account
+      Then no email is sent
+      And the visitor sees the same message as for an email that has an account
 
     @negative
     Scenario Outline: A signed-out visitor cannot use reminders
@@ -419,8 +477,9 @@ Feature: Reminders
 
     @edge @real-phone
     Scenario: Sign in from the iPhone Home Screen
-      Given "Dewi" opened the site from the iPhone Home Screen
-      When Dewi signs in with Google
+      Given "Dewi" has an account
+      And Dewi opened the site from the iPhone Home Screen
+      When Dewi signs in with their email and password
       Then Dewi is signed in and sees the list in the Home Screen site
 
   @general

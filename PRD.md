@@ -1,11 +1,11 @@
 # PRD: Reminders
 
-- **Status:** Approved (2026-12-31)
+- **Status:** Approved (2026-12-31); sign-in revised the same day
 - **Date:** 2026-12-31
 - **Platform:** Mobile site, opened in the phone's browser; not an App Store or Android store app (decided 2026-12-31)
 - **Notifications:** Browser notification, also called web push (decided 2026-12-31)
 - **First target:** 10,000 users (decided 2026-12-31)
-- **Sign-in:** Google only (decided 2026-12-31)
+- **Sign-in:** Email and password only (decided 2026-12-31, replaces Google sign-in)
 - **Technology:** Java with Spring Boot for the backend, React.js for the frontend, PostgreSQL for the database (decided 2026-12-31)
 
 ## 1. Problem
@@ -80,8 +80,16 @@ If the user moves to another time zone, a saved reminder still notifies at the s
 
 ### FR-6 Account (US-6)
 
-- A user must sign in with Google before they can use reminders. The first sign-in creates their account.
-- Given the user cancels or Google sign-in fails, then they stay signed out and see a message with a way to try again.
+- A user must sign in with their email and password before they can use reminders.
+- A new user creates an account with an email address and a password, and is then signed in.
+- Given an email address that is not valid, or a password shorter than 8 characters, then no account is created and the user sees which field is wrong.
+- Given an email address that already has an account, then no second account is created and the user is told to sign in instead. Capital letters in the email address make no difference.
+- Given a wrong email or password, then the user stays signed out and can try again. The message does not say which of the two was wrong.
+- After repeated failed sign-ins, the server makes the user wait before trying again.
+- A user who forgot their password can ask for a reset link by email. The site shows the same message whether or not the email address has an account.
+- The reset link works once, for 1 hour. The same password rule applies to the new password.
+- After the password is reset, the old password no longer works and the user is signed out on every phone.
+- Passwords are stored only as a secure hash. They are never stored as readable text, shown or logged.
 - Sign-in also works when the site is opened from the iPhone Home Screen.
 - Each user can only see, change and delete their own reminders. The server checks this on every request.
 - After signing out, that phone no longer receives the user's notifications.
@@ -91,13 +99,14 @@ If the user moves to another time zone, a saved reminder still notifies at the s
 
 - Reminders are still there after the site is closed and reopened.
 - The site is designed for phone screens and works in current Safari on iPhone and Chrome on Android.
+- An email-sending service is needed to send password reset links.
 - A server is needed to send notifications at the due time, because a closed site cannot reliably do it by itself.
 - The service supports 10,000 registered users.
 - Many people choose the same time, such as 09:00. The 1-minute sending rule still holds when 10,000 reminders are due in the same minute.
 
 ## 6. Out of scope for the first version
 
-Repeating reminders, snooze, marking as done, categories, search, sharing, attachments, calendar sync and other ways to sign in.
+Repeating reminders, snooze, marking as done, categories, search, sharing, attachments, calendar sync and other ways to sign in, such as Google.
 
 ## 7. Success measures
 
