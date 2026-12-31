@@ -1,6 +1,6 @@
 # 39: query-builders
 
-Status: claimed (built, waits for the joint qateam check)
+Status: resolved
 Worker: backend
 Blocked by: 22, 30
 Requirements: None
@@ -15,7 +15,11 @@ Bring all database code to `repository-layer` of tech-harness commit `9a77e2b` (
 - `JdbcClient` and hand-written SQL stay; no new dependency, no migration.
 
 Done when:
-- [ ] No SQL outside a query builder in `backend/src/main/java`, one builder per query, none touches the database
-- [ ] Table and column names are defined once per table
-- [ ] Every builder has a test of its exact SQL and values
-- [ ] The old `*Queries` classes are gone, and no existing test lost a check
+- [x] No SQL outside a query builder in `backend/src/main/java`, one builder per query, none touches the database
+- [x] Table and column names are defined once per table
+- [x] Every builder has a test of its exact SQL and values
+- [x] The old `*Queries` classes are gone, and no existing test lost a check
+
+## Answer
+
+Commit `afb07f6`. 17 builders, each with a test of its exact SQL and values; no SQL text changed. qateam: PASS.

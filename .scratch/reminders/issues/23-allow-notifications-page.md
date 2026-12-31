@@ -12,3 +12,7 @@ Ask after a tap, send the subscription after each sign-in, warn when refused or 
 
 Done when:
 - [ ] The site asks for permission, and warns the user if it is refused or not supported
+
+## Check
+
+qateam: scenario and "Done when" pass (`c4a2e0c`). Open: the card touches the "New reminder" button, 0 px between them.

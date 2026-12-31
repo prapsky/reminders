@@ -1,6 +1,6 @@
 # 25: show-notification
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
 Blocked by: 23
 Requirements: FR-5.2, FR-5.3

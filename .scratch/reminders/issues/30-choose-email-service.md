@@ -14,3 +14,7 @@ Done when:
 - [ ] The email service is chosen and written down: a local mail catcher for now
 - [ ] A test email to two different test addresses arrives locally
 - [ ] SMTP settings come from the environment, so a real provider needs no code change
+
+## Check
+
+qateam: every "Done when" line passes. Open: when the local catcher cannot write a mail, its library logs the recipient's address.
