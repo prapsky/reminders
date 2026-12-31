@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -264,10 +265,94 @@ public class ReminderSteps {
         twin = ids.get(1);
     }
 
-    // shortcut: a request from the phone; ticket 21 adds the delete button and its confirmation
     @When("{word} deletes one of them and confirms")
     public void deletesOneOfThem(String name) {
-        status = AccountSteps.api(phones.of(name), "DELETE", "/api/reminders/" + twin, null).status();
+        var site = phones.of(name);
+        site.navigate("/");
+        var rows = row(site, "Pay rent");
+        assertThat(rows).hasCount(2);
+        // same title and moment: the list orders by id, so the twin is the second row
+        confirmDeletion(site, rows.nth(1));
+        assertThat(rows).hasCount(1);
+        assertThat(rows).isFocused(); // focus goes on from the row that took its place
+    }
+
+    @When("{word} deletes {string} and confirms")
+    public void deletesAndConfirms(String name, String title) {
+        var site = phones.of(name);
+        site.navigate("/");
+        confirmDeletion(site, row(site, title));
+    }
+
+    @Then("{string} is no longer in {word}'s list")
+    public void isNoLongerInTheList(String title, String name) {
+        assertThat(status).isEqualTo(204);
+        var site = phones.of(name);
+        // gone without a reload, and focus is not lost with the row
+        assertThat(site.getByText("You have no reminders yet.")).isVisible();
+        assertThat(row(site, title)).hasCount(0);
+        assertThat(site.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setLevel(1))).isFocused();
+        site.reload(); // and gone on the server
+        assertThat(site.getByText("You have no reminders yet.")).isVisible();
+        assertThat(idsOf(title)).isEmpty();
+    }
+
+    @When("{word} chooses to delete {string} but does not confirm")
+    public void choosesToDeleteButDoesNotConfirm(String name, String title) {
+        var site = phones.of(name);
+        site.navigate("/");
+        var sentDeletes = new ArrayList<String>();
+        site.onRequest(r -> {
+            if (r.method().equals("DELETE")) {
+                sentDeletes.add(r.url());
+            }
+        });
+        stored = rows();
+        var delete = deleteButton(row(site, title));
+        var dialog = site.getByRole(AriaRole.DIALOG);
+        var cancel = dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancel"));
+
+        delete.click();
+        assertThat(cancel).isFocused(); // the safe choice first
+        for (var key : List.of("Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab")) {
+            site.keyboard().press(key);
+            // never on the page behind; body is where Chrome leaves focus while it is in the browser's own bar
+            org.assertj.core.api.Assertions.assertThat((Boolean) site.evaluate(
+                    "document.activeElement === document.body || !!document.activeElement.closest('dialog')"))
+                    .as("focus after %s", key).isTrue();
+        }
+        site.keyboard().press("Escape");
+        assertThat(dialog).hasCount(0);
+        assertThat(delete).isFocused();
+
+        delete.click();
+        cancel.click();
+        assertThat(dialog).hasCount(0);
+        assertThat(delete).isFocused();
+        org.assertj.core.api.Assertions.assertThat(sentDeletes).isEmpty();
+    }
+
+    @Then("{string} is still in {word}'s list")
+    public void isStillInTheList(String title, String name) {
+        var site = phones.of(name);
+        site.reload();
+        assertThat(row(site, title)).isVisible();
+        org.assertj.core.api.Assertions.assertThat(rows()).isEqualTo(stored);
+    }
+
+    private static Locator deleteButton(Locator row) {
+        return row.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Delete"));
+    }
+
+    /** Delete on this row, then Delete in the dialog; waits for the server's answer. */
+    private void confirmDeletion(Page site, Locator row) {
+        deleteButton(row).click();
+        var dialog = site.getByRole(AriaRole.DIALOG);
+        assertThat(dialog).isVisible();
+        status = site.waitForResponse(
+                r -> r.url().contains("/api/reminders/") && r.request().method().equals("DELETE"),
+                () -> dialog.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Delete")).click())
+                .status();
     }
 
     @Then("exactly {int} reminder {string} is in {word}'s list")
