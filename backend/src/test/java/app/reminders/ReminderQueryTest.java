@@ -8,14 +8,14 @@ import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class ReminderQueriesTest {
+class ReminderQueryTest {
     @Test
     void thePageAndTheTotalShareTheOwnerFilter() {
-        assertThat(ReminderQueries.count(7))
-                .isEqualTo(new ReminderQueries.Query(
+        assertThat(new ListRemindersQuery(7).buildCount())
+                .isEqualTo(new Query(
                         "SELECT count(*) FROM reminders WHERE user_id = :userId", Map.of("userId", 7L)));
-        assertThat(ReminderQueries.list(7, new Paging(2, 4)))
-                .isEqualTo(new ReminderQueries.Query(
+        assertThat(new ListRemindersQuery(7).build(new Paging(2, 4)))
+                .isEqualTo(new Query(
                         "SELECT id, title, description, due_at FROM reminders WHERE user_id = :userId"
                                 + " ORDER BY due_at, id LIMIT :limit OFFSET :offset",
                         Map.of("userId", 7L, "limit", 2, "offset", 4)));
@@ -30,8 +30,8 @@ class ReminderQueriesTest {
         params.put("description", null);
         params.put("dueAt", due.atOffset(ZoneOffset.UTC));
 
-        assertThat(ReminderQueries.insert(7, new ReminderInput("Pay rent", null, due)))
-                .isEqualTo(new ReminderQueries.Query(
+        assertThat(new InsertReminderQuery(7, new ReminderInput("Pay rent", null, due)).build())
+                .isEqualTo(new Query(
                         "INSERT INTO reminders (user_id, title, description, due_at)"
                                 + " VALUES (:userId, :title, :description, :dueAt)"
                                 + " RETURNING id, title, description, due_at",
@@ -40,8 +40,8 @@ class ReminderQueriesTest {
 
     @Test
     void oneReminderIsReadOnlyForItsOwner() {
-        assertThat(ReminderQueries.find(7, 9))
-                .isEqualTo(new ReminderQueries.Query(
+        assertThat(new FindReminderQuery(7, 9).build())
+                .isEqualTo(new Query(
                         "SELECT id, title, description, due_at FROM reminders WHERE user_id = :userId AND id = :id",
                         Map.of("userId", 7L, "id", 9L)));
     }
@@ -56,8 +56,8 @@ class ReminderQueriesTest {
         params.put("description", null);
         params.put("dueAt", due.atOffset(ZoneOffset.UTC));
 
-        assertThat(ReminderQueries.update(7, 9, new ReminderInput("Pay rent", null, due)))
-                .isEqualTo(new ReminderQueries.Query(
+        assertThat(new UpdateReminderQuery(7, 9, new ReminderInput("Pay rent", null, due)).build())
+                .isEqualTo(new Query(
                         "UPDATE reminders SET title = :title, description = :description, due_at = :dueAt"
                                 + " WHERE user_id = :userId AND id = :id"
                                 + " RETURNING id, title, description, due_at",
@@ -66,8 +66,8 @@ class ReminderQueriesTest {
 
     @Test
     void aDeleteRemovesTheRowOnlyForItsOwner() {
-        assertThat(ReminderQueries.delete(7, 9))
-                .isEqualTo(new ReminderQueries.Query(
+        assertThat(new DeleteReminderQuery(7, 9).build())
+                .isEqualTo(new Query(
                         "DELETE FROM reminders WHERE user_id = :userId AND id = :id", Map.of("userId", 7L, "id", 9L)));
     }
 }

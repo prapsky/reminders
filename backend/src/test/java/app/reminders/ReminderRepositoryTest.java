@@ -138,7 +138,7 @@ class ReminderRepositoryTest {
                 SELECT u.id, 'r', now() + n * interval '1 minute' FROM users u, generate_series(1, 100) n
                 """).update();
         db.sql("ANALYZE reminders").update();
-        var query = ReminderQueries.list(ani, new Paging(100, 0));
+        var query = new ListRemindersQuery(ani).build(new Paging(100, 0));
 
         String plan = db.sql("EXPLAIN " + query.sql()).params(query.params()).query(String.class).list().stream()
                 .collect(Collectors.joining("\n"));
