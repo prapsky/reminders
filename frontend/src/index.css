@@ -1,0 +1,123 @@
+/* Design tokens from DESIGN.md, as chosen in the plan: no hero, no album art. */
+:root {
+  --color-primary: #1ed760;
+  --color-surface: #121212;
+  --color-card: #181818;
+  --color-raised: #1f1f1f;
+  --color-text: #ffffff;
+  --color-muted: #b3b3b3;
+  --color-error: #f3727f;
+  /* Lighter than DESIGN.md's #4d4d4d, which is too faint for an input edge. */
+  --color-input-border: #7c7c7c;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+  --space: 0.5rem;
+
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(var(--space) * 4) calc(var(--space) * 3);
+}
+
+h1 {
+  font-size: 2.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.card {
+  margin-top: calc(var(--space) * 2);
+  padding: calc(var(--space) * 3);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  overflow-wrap: anywhere;
+}
+
+.card > :first-child {
+  margin-top: 0;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.error {
+  color: var(--color-error);
+}
+
+.button {
+  min-height: 3rem;
+  padding: 12px calc(var(--space) * 4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 200ms ease-out;
+}
+
+.button:hover {
+  filter: brightness(0.92);
+}
+
+.button:active {
+  transform: translateY(-1px);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.skeleton {
+  height: 1.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  .button {
+    transition: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
