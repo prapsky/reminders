@@ -1,6 +1,6 @@
 # 20: delete-reminder-backend
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 16, 18
 Requirements: FR-3.3, FR-6.12

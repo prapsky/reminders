@@ -1,6 +1,6 @@
 # 17: create-reminder-page
 
-Status: claimed
+Status: resolved
 Worker: frontend
 Blocked by: 15, 16
 Requirements: FR-1.1, FR-1.2, FR-1.3, FR-1.4
@@ -11,4 +11,8 @@ Tests: the page, through the user's actions
 The form with native date and time inputs, errors at the field, typed text kept after a failure. Also the icon in the empty list, which DESIGN.md asks for.
 
 Done when:
-- [ ] The form shows which field is wrong and keeps the text if saving fails
+- [x] The form shows which field is wrong and keeps the text if saving fails
+
+## Answer
+
+Commit `6da6261`, scenarios `b73a5cd`. 88 frontend tests and its 8 scenarios (10 cases) pass. qateam: PASS.
