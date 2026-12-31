@@ -198,13 +198,13 @@ function Unsupported() {
       <ol className="steps" aria-label="Add this site to your Home Screen">
         <li>
           In Safari, tap the <strong>Share</strong> button (a square with an arrow pointing up). If you do not see it,
-          tap the three dots first.
+          open the menu next to the address first.
         </li>
         <li>
-          Tap <strong>Add to Home Screen</strong>. You may have to scroll down, or tap <strong>View More</strong>.
+          Scroll down and tap <strong>Add to Home Screen</strong>.
         </li>
         <li>
-          Tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, leave it on.
+          If you see <strong>Open as Web App</strong>, turn it on. Then tap <strong>Add</strong>.
         </li>
         <li>Open Reminders from its new icon, sign in, and allow notifications.</li>
       </ol>

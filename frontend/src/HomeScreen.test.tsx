@@ -55,9 +55,9 @@ test.each([
 
   expect(screen.getByText(`Your reminders will not notify you yet. To get notifications on this ${name}:`)).toBeTruthy()
   expect([...guide()!.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
-    'In Safari, tap the Share button (a square with an arrow pointing up). If you do not see it, tap the three dots first.',
-    'Tap Add to Home Screen. You may have to scroll down, or tap View More.',
-    'Tap Add. If you see Open as Web App, leave it on.',
+    'In Safari, tap the Share button (a square with an arrow pointing up). If you do not see it, open the menu next to the address first.',
+    'Scroll down and tap Add to Home Screen.',
+    'If you see Open as Web App, turn it on. Then tap Add.',
     'Open Reminders from its new icon, sign in, and allow notifications.',
   ])
   expect(screen.getByText(`This needs ${system} 16.4 or later. You can still save reminders here.`)).toBeTruthy()
