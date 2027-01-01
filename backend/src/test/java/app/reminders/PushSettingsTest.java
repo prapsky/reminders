@@ -3,6 +3,7 @@ package app.reminders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -87,6 +88,17 @@ class PushSettingsTest {
 
         assertThatThrownBy(() -> PushSettings.from(environment))
                 .hasMessage("REMINDERS_PUSH_SUBJECT must be mailto:name@domain or an https: address");
+    }
+
+    /** Only such a service may be on an internal address. */
+    @Test
+    void anOwnServiceIsOneNamedWithItsPort() {
+        var settings = new PushSettings("", "", "", List.of("localhost:8443", "localhost:443", "push.example.com"));
+
+        assertThat(settings.isOwnService(URI.create("https://LocalHost:8443/a"))).isTrue();
+        assertThat(settings.isOwnService(URI.create("https://localhost/a"))).isTrue();
+        assertThat(settings.isOwnService(URI.create("https://localhost:8444/a"))).isFalse();
+        assertThat(settings.isOwnService(URI.create("https://push.example.com/a"))).isFalse();
     }
 
     @Test

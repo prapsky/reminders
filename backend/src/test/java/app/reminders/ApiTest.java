@@ -2,6 +2,8 @@ package app.reminders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.servlet.Filter;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,6 +20,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -144,6 +147,18 @@ class ApiTest {
     }
 
     @Test
+    void anErrorBeforeAControllerIsChosenIsLoggedOnceToo(CapturedOutput output) throws Exception {
+        var response = send(request("/test/filter-boom"));
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+        assertThat(output.getAll().lines().filter(line -> line.contains("ERROR")))
+                .singleElement().asString()
+                .contains("GET (no route)", "IllegalStateException");
+        assertThat(output.getAll()).doesNotContain("secret cause");
+    }
+
+    @Test
     void pathTheFirewallRejectsHasTheErrorBody() throws Exception {
         var response = send(request("/api/a;b"));
 
@@ -188,6 +203,16 @@ class ApiTest {
 
     @TestConfiguration
     static class Boom {
+        @Bean
+        Filter failingFilter() {
+            return (request, response, chain) -> {
+                if (((HttpServletRequest) request).getRequestURI().equals("/test/filter-boom")) {
+                    throw new IllegalStateException("secret cause");
+                }
+                chain.doFilter(request, response);
+            };
+        }
+
         @RestController
         static class BoomController {
             @GetMapping("/test/boom")

@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
+import { readFileSync } from 'node:fs'
 
 // Fake of GET /api/account and GET /api/reminders as CONTRACT.md describes them.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
@@ -186,4 +187,17 @@ test('when loading more fails, the rows stay and the user can try again', async 
   await user.click(more())
   expect(rows()).toHaveLength(101)
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('the link that looks like a button is matched by the hover and press rules', async () => {
+  server((offset) => pageOf(many(1), offset))
+  await open()
+  const link = screen.getByRole('link', { name: 'New reminder' })
+  const css = String(readFileSync('src/index.css', 'utf8'))
+
+  for (const state of [':hover', ':active']) {
+    const rules = [...css.matchAll(new RegExp(`^(\\.button${state}[^,{]*?)\\s*\\{`, 'gm'))].map((m) => m[1]!)
+    expect(rules.length).toBeGreaterThan(0)
+    for (const rule of rules) expect(link.matches(rule.replace(state, ''))).toBe(true)
+  }
 })
