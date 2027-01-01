@@ -434,12 +434,24 @@ test('any later signed_out answer brings the user to /sign-in, which says why', 
   expect(screen.queryByText(ended)).toBeNull()
 })
 
-test('an unknown address says so, with a way to the start page', async () => {
-  signedInServer()
-  window.history.replaceState(null, '', '/nowhere')
-  render(<App />)
+const notPages = ['/nowhere', '/reminders', '/reminders/', '/reminders/abc', '/reminders/1/', '/reminders/1/more', '/sign-in/']
 
-  expect(await heading('Page not found')).toBeTruthy()
-  expect(document.title).toBe('Page not found - Reminders')
-  expect(screen.getByRole('link', { name: 'Go to the start page' }).getAttribute('href')).toBe('/')
+test.each([
+  ['signed in', () => account()],
+  ['signed out', signedOut],
+])('an address that is no page says so and stays, %s', async (_name, get) => {
+  for (const path of notPages) {
+    const fetch = server(undefined, get)
+    window.history.replaceState(null, '', path)
+    render(<App />)
+
+    // The link comes with the page, once the app knows who is signed in.
+    const link = await screen.findByRole('link', { name: 'Go to the start page' })
+    expect(link.getAttribute('href')).toBe('/')
+    expect(screen.getByRole('heading', { level: 1 }).textContent, path).toBe('Page not found')
+    expect(document.title).toBe('Page not found - Reminders')
+    expect(window.location.pathname).toBe(path)
+    expect(fetch.mock.calls.map(([asked]) => asked)).toEqual(['/api/account'])
+    cleanup()
+  }
 })

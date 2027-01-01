@@ -139,16 +139,14 @@ const back = (
   </Link>
 )
 
-// An address that is no reminder's number is refused as `invalid_input`.
+// A number too large for the server is refused as `invalid_input`.
 const isGone = ({ code }: ApiError) => code === 'not_found' || code === 'invalid_input'
 
 export function EditReminder({ id }: { id: string }) {
-  const valid = /^\d+$/.test(id)
-  const [found, setFound] = useState<Reminder | 'loading' | 'failed' | 'missing'>(valid ? 'loading' : 'missing')
+  const [found, setFound] = useState<Reminder | 'loading' | 'failed' | 'missing'>('loading')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (!valid) return
     let current = true
     api<Reminder>(`/api/reminders/${id}`).then(
       (reminder) => current && setFound(reminder),
@@ -157,7 +155,7 @@ export function EditReminder({ id }: { id: string }) {
     return () => {
       current = false
     }
-  }, [id, valid, attempt])
+  }, [id, attempt])
 
   function retry() {
     focusHeading()

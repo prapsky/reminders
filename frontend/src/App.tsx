@@ -9,8 +9,10 @@ import { SignIn, SignOut, SignUp, type Account } from './AccountForms'
 import { DeleteAccount } from './DeleteAccount'
 import { ForgotPassword, ResetPassword } from './PasswordReset'
 
-// Every other page needs an account.
-const openPages = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
+// The server's rule too: `/reminders/1/` and `/reminders/abc` are no pages.
+const reminderPage = /^\/reminders\/(\d+)$/
+// The other pages, and addresses that are no page, stay open to a visitor.
+const needsAccount = (path: string) => path === '/' || path === '/reminders/new' || reminderPage.test(path)
 
 // `null` is a signed-out visitor. `ended`: signed out by the server while a page was open.
 type Session = { state: 'loading' } | { state: 'error' } | { state: 'ready'; account: Account | null; ended?: boolean }
@@ -25,7 +27,7 @@ export function App() {
   let path = requested
   // A signed-in user has no use for these two.
   if (account && (requested === '/sign-in' || requested === '/sign-up')) path = '/'
-  if (session.state === 'ready' && !account && !openPages.includes(requested)) path = '/sign-in'
+  if (session.state === 'ready' && !account && needsAccount(requested)) path = '/sign-in'
   const phone = usePhone(account?.email)
   const heading = useRef<HTMLHeadingElement>(null)
   const shown = useRef(path)
@@ -116,11 +118,12 @@ export function App() {
       title = 'New reminder'
       page = <NewReminder />
       break
-    default:
-      if (path.startsWith('/reminders/')) {
+    default: {
+      const id = reminderPage.exec(path)?.[1]
+      if (id) {
         title = 'Change reminder'
         // The key: another reminder's address starts afresh.
-        page = <EditReminder key={path} id={path.slice('/reminders/'.length)} />
+        page = <EditReminder key={path} id={id} />
       } else {
         title = 'Page not found'
         page = (
@@ -129,6 +132,7 @@ export function App() {
           </p>
         )
       }
+    }
   }
 
   useEffect(() => {
