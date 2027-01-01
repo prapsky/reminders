@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -67,9 +68,21 @@ class ApiErrorController implements ErrorController {
         response.sendError(HttpServletResponse.SC_BAD_REQUEST);
     }
 
+    /**
+     * A reply that cannot be written. Spring would log the writer's message, and would end a response that has begun
+     * as if it were complete.
+     */
+    @ExceptionHandler
+    void unwritable(HttpMessageNotWritableException e, HttpServletRequest request, HttpServletResponse response) {
+        request.setAttribute(UnexpectedErrorFilter.FAILURE, e);
+    }
+
     @RequestMapping("/error")
     ResponseEntity<ErrorBody> error(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        if (response.isCommitted()) {
+            return null; // the response was cut off: Tomcat asks for an error page to add to it, then closes
+        }
         // no status attribute: someone asked for /error itself
         int status = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE) instanceof Integer s ? s : 404;
         ApiException refusal = (ApiException) request.getAttribute(REFUSAL);

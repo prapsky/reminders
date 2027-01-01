@@ -1,10 +1,19 @@
 package app.reminders;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import jakarta.servlet.Filter;
+import jakarta.servlet.ServletRequestEvent;
+import jakarta.servlet.ServletRequestListener;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.Socket;
+import java.util.List;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -21,6 +30,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -187,6 +197,64 @@ class ApiTest {
         assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/test/begun-boom", "/test/begun-json"})
+    void aFailureAfterTheResponseBeganCutsItOffAndIsLoggedOnce(String path, CapturedOutput output) throws Exception {
+        Boom.ended.drainPermits();
+        assertThatThrownBy(() -> send(request(path))).isInstanceOf(IOException.class);
+
+        awaitTheEndOfTheRequest();
+        assertThat(output.getAll().lines().filter(line -> line.contains("ERROR")))
+                .singleElement().asString()
+                .contains("GET " + path, "IllegalStateException");
+        assertThat(output.getAll()).doesNotContain("secret cause");
+    }
+
+    // the request line and headers, then the client goes away
+    private Socket open(String head) throws IOException {
+        var socket = new Socket("localhost", port);
+        socket.getOutputStream().write((head + "Host: localhost\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        return socket;
+    }
+
+    private static void awaitTheEndOfTheRequest() throws InterruptedException {
+        assertThat(Boom.ended.tryAcquire(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    @Test
+    void aConnectionDroppedWhileTheBodyArrivesIsNotAnError(CapturedOutput output) throws Exception {
+        Boom.ended.drainPermits();
+        try (var socket = open("POST /test/length HTTP/1.1\r\nContent-Length: 100\r\n")) {
+            socket.getOutputStream().write("only a part".getBytes(StandardCharsets.US_ASCII));
+        }
+
+        awaitTheEndOfTheRequest();
+        assertThat(output.getAll()).doesNotContain(" ERROR ", " WARN ");
+    }
+
+    @Test
+    void aConnectionDroppedWhileTheResponseLeavesIsNotAnError(CapturedOutput output) throws Exception {
+        Boom.ended.drainPermits();
+        try (var socket = open("GET /test/endless HTTP/1.1\r\n")) {
+            socket.getInputStream().readNBytes(100);
+            socket.setSoLinger(true, 0); // a reset, as from a phone that lost its network
+        }
+
+        awaitTheEndOfTheRequest();
+        assertThat(output.getAll()).doesNotContain(" ERROR ", " WARN ");
+    }
+
+    // "broken pipe" alone does not say whose connection broke
+    @Test
+    void aBrokenPipeToTheDatabaseIsStillAnError(CapturedOutput output) throws Exception {
+        var response = send(request("/test/database-pipe"));
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(output.getAll().lines().filter(line -> line.contains("ERROR")))
+                .singleElement().asString()
+                .contains("CannotCreateTransactionException");
+    }
+
     @Test
     void pathTheFirewallRejectsHasTheErrorBody() throws Exception {
         var response = send(request("/api/a;b"));
@@ -232,11 +300,28 @@ class ApiTest {
 
     @TestConfiguration
     static class Boom {
+        static final Semaphore ended = new Semaphore(0);
+
+        @Bean
+        ServletRequestListener requestEnd() {
+            return new ServletRequestListener() {
+                @Override
+                public void requestDestroyed(ServletRequestEvent event) {
+                    if (((HttpServletRequest) event.getServletRequest()).getRequestURI().startsWith("/test/")) {
+                        ended.release();
+                    }
+                }
+            };
+        }
+
         @Bean
         Filter failingFilter() {
             return (request, response, chain) -> {
                 if (((HttpServletRequest) request).getRequestURI().equals("/test/filter-boom")) {
                     throw new IllegalStateException("secret cause");
+                }
+                if (((HttpServletRequest) request).getRequestURI().equals("/test/database-pipe")) {
+                    throw new CannotCreateTransactionException("secret cause", new IOException("Broken pipe"));
                 }
                 chain.doFilter(request, response);
             };
@@ -252,6 +337,31 @@ class ApiTest {
             @GetMapping("/test/boom/{name}")
             String boom(@PathVariable String name) {
                 throw new IllegalStateException("secret cause " + name);
+            }
+
+            @GetMapping("/test/begun-boom")
+            void begunBoom(HttpServletResponse response) throws IOException {
+                response.getWriter().write("the first part");
+                response.flushBuffer();
+                throw new IllegalStateException("secret cause");
+            }
+
+            // the JSON writer fails after more than a buffer has left
+            @GetMapping("/test/begun-json")
+            List<Object> begunJson() {
+                return List.of("a".repeat(100_000), new Object() {
+                    public String getValue() {
+                        throw new IllegalStateException("secret cause");
+                    }
+                });
+            }
+
+            @GetMapping("/test/endless")
+            void endless(HttpServletResponse response) throws IOException {
+                byte[] part = new byte[8192];
+                for (int i = 0; i < 100_000; i++) {
+                    response.getOutputStream().write(part);
+                }
             }
 
             @PostMapping("/test/length")
