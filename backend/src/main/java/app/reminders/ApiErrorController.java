@@ -44,6 +44,7 @@ class ApiErrorController implements ErrorController {
             case Refusal.EmailTaken _ -> ApiException.emailTaken();
             case Refusal.WrongCredentials _ -> ApiException.wrongCredentials();
             case Refusal.SessionEnded _ -> ApiException.signedOut();
+            case Refusal.LinkNotValid _ -> ApiException.linkNotValid();
             case Refusal.TooManyAttempts r ->
                     ApiException.tooManyAttempts(r.wait.plusNanos(999_999_999).toSeconds()); // rounded up
         };

@@ -7,12 +7,13 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class UserRepository {
-    record User(long id, String email, String passwordHash) {}
+    record User(long id, String email, String passwordHash, int passwordVersion) {}
 
     private static final RowMapper<User> TO_USER = (rs, row) -> new User(
             rs.getLong(UserTable.ID),
             rs.getString(UserTable.EMAIL),
-            rs.getString(UserTable.PASSWORD_HASH));
+            rs.getString(UserTable.PASSWORD_HASH),
+            rs.getInt(UserTable.PASSWORD_VERSION));
 
     private final JdbcClient db;
 
@@ -32,13 +33,22 @@ class UserRepository {
         return prepare(new FindUserEmailQuery(id).build()).query(String.class).optional();
     }
 
-    /** Until the transaction ends, nothing can be added for this user. */
-    void lock(long id) {
-        prepare(new LockUserQuery(id).build()).query(Long.class).optional();
+    /** Empty = there is no such user. */
+    Optional<Integer> findPasswordVersion(long id) {
+        return prepare(new FindPasswordVersionQuery(id).build()).query(Integer.class).optional();
+    }
+
+    /** Until the transaction ends, nothing can be added for this user. False = there is no such user. */
+    boolean lock(long id) {
+        return prepare(new LockUserQuery(id).build()).query(Long.class).optional().isPresent();
     }
 
     void deleteSessions(long id) {
         prepare(new DeleteUserSessionsQuery(id).build()).update();
+    }
+
+    void setPassword(long id, String passwordHash) {
+        prepare(new SetPasswordQuery(id, passwordHash).build()).update();
     }
 
     void delete(long id) {

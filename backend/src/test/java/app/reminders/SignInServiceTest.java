@@ -44,7 +44,7 @@ class SignInServiceTest {
     }
 
     private void account() {
-        when(users.findByEmail(EMAIL)).thenReturn(Optional.of(new UserRepository.User(7, EMAIL, "hash")));
+        when(users.findByEmail(EMAIL)).thenReturn(Optional.of(new UserRepository.User(7, EMAIL, "hash", 3)));
     }
 
     @Test
@@ -52,7 +52,7 @@ class SignInServiceTest {
         account();
         when(passwords.matches("abcd1234", "hash")).thenReturn(true);
 
-        assertThat(service.check(dewi, ADDRESS)).isEqualTo(new SignInUseCase.SignedInUser(7, EMAIL));
+        assertThat(service.check(dewi, ADDRESS)).isEqualTo(new SignInUseCase.SignedInUser(7, EMAIL, 3));
 
         var order = inOrder(failures, transactions, passwords);
         order.verify(failures).deleteExpired(NOW);

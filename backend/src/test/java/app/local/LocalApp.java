@@ -27,6 +27,10 @@ public class LocalApp {
             System.clearProperty("reminders.push.subject");
         }
         TestMail.useSettings(TestMail.start(data.resolve("mail")).port());
+        // another port than 8080 is named in the shell, as the contact above
+        if (System.getenv("REMINDERS_SITE_URL") != null) {
+            System.clearProperty("reminders.site.url");
+        }
         RemindersApplication.main(args);
     }
 }

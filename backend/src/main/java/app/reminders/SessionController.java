@@ -43,7 +43,7 @@ class SessionController {
             @RequestBody SignInRequest body, HttpServletRequest request, HttpServletResponse response) {
         // shortcut: the peer address; behind a proxy, set how the visitor's address is read (PLAN.md decision 23)
         var user = attempts.check(body.toInput(), request.getRemoteAddr());
-        signIn.signIn(user.id(), request, response);
+        signIn.signIn(user.id(), user.passwordVersion(), request, response);
         return new AccountController.Account(user.email());
     }
 

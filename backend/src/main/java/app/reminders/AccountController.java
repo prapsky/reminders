@@ -60,7 +60,7 @@ class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     Account create(@RequestBody SignUpRequest body, HttpServletRequest request, HttpServletResponse response) {
         Credentials credentials = body.toInput();
-        signIn.signIn(accounts.signUp(credentials), request, response);
+        signIn.signIn(accounts.signUp(credentials), 0, request, response); // a new account has version 0
         return new Account(credentials.email());
     }
 

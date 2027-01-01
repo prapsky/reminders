@@ -15,6 +15,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Marker;
 
@@ -26,10 +28,14 @@ public final class TestMail implements AutoCloseable {
     private final GreenMail server =
             new GreenMail(new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_SMTP).dynamicPort());
 
-    private TestMail() {}
+    private final Path folder;
+
+    private TestMail(Path folder) {
+        this.folder = folder;
+    }
 
     public static TestMail start(Path folder) {
-        var mail = new TestMail();
+        var mail = new TestMail(folder);
         // the server's threads are daemons like their starter, so a failed local start still ends the process
         var starter = new Thread(mail.server::start);
         starter.setDaemon(true);
@@ -54,6 +60,22 @@ public final class TestMail implements AutoCloseable {
         return server.getSmtp().getPort();
     }
 
+    /** Every mail caught so far, as the text of its file, oldest first. */
+    public List<String> mails() {
+        if (!Files.isDirectory(folder)) {
+            return List.of();
+        }
+        try (var files = Files.list(folder)) {
+            var mails = new ArrayList<String>();
+            for (Path file : files.sorted().toList()) {
+                mails.add(Files.readString(file));
+            }
+            return mails;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** Accepts a sign-in with these and no other. */
     void acceptSignIn(String username, String password) throws UserException {
         var users = server.getManagers().getUserManager();
@@ -68,6 +90,7 @@ public final class TestMail implements AutoCloseable {
         System.setProperty("reminders.mail.username", "");
         System.setProperty("reminders.mail.password", "");
         System.setProperty("reminders.mail.from", "reminders@localhost.localdomain");
+        System.setProperty("reminders.site.url", "http://localhost:8080"); // what the links in the mails start with
     }
 
     /**

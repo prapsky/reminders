@@ -36,6 +36,10 @@ class ApiException extends RuntimeException {
         return refusal;
     }
 
+    static ApiException linkNotValid() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "link_not_valid", Map.of());
+    }
+
     /** Also for what belongs to someone else. */
     static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "not_found", Map.of());

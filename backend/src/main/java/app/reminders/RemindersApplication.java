@@ -42,7 +42,7 @@ public class RemindersApplication {
                 .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail));
     }
 
-    /** Runs before the connection pool is built, whose message does not say what to set. Reads the push and mail ones too. */
+    /** Runs before the connection pool is built, whose message does not say what to set. Reads the push, mail and site ones too. */
     @Bean
     static BeanFactoryPostProcessor requireSettings(Environment environment) {
         return factory -> {
@@ -55,6 +55,7 @@ public class RemindersApplication {
             }
             factory.registerSingleton("pushSettings", PushSettings.from(environment));
             factory.registerSingleton("mailSettings", MailSettings.from(environment));
+            factory.registerSingleton("siteSettings", SiteSettings.from(environment));
         };
     }
 

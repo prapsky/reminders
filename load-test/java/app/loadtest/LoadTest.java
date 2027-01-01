@@ -200,7 +200,8 @@ public final class LoadTest {
                 // required at the start; no mail is sent here
                 "REMINDERS_MAIL_HOST", "localhost",
                 "REMINDERS_MAIL_PORT", "1",
-                "REMINDERS_MAIL_FROM", "reminders@example.com"));
+                "REMINDERS_MAIL_FROM", "reminders@example.com",
+                "REMINDERS_SITE_URL", "http://localhost:8080"));
         return command.start();
     }
 

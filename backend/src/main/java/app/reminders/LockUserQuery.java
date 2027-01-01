@@ -5,8 +5,9 @@ import static app.reminders.UserTable.*;
 import java.util.Map;
 
 /**
- * Locks the user to the end of the transaction. Whatever would add a row for them (a reminder, a session, a counted
- * sign-in) waits, and then finds no user.
+ * Locks the user to the end of the transaction. Whatever would add a row that points at them (a reminder, a session,
+ * a reset link) waits, and then finds the user as this transaction left them. A counted sign-in points at no user and
+ * does not wait.
  */
 record LockUserQuery(long userId) {
     Query build() {

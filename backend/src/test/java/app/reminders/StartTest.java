@@ -63,6 +63,25 @@ class StartTest {
                         + "REMINDERS_MAIL_HOST, REMINDERS_MAIL_PORT, REMINDERS_MAIL_FROM");
     }
 
+    @Test
+    void doesNotStartWithoutTheSitesAddress() {
+        var keys = TestPushKeys.generate();
+        var environment = bareEnvironment();
+        environment.getPropertySources().addFirst(new MapPropertySource("others", Map.of(
+                "spring.datasource.url", "jdbc:postgresql://localhost:1/none",
+                "spring.datasource.username", "none",
+                "spring.datasource.password", "",
+                "reminders.push.public-key", keys.publicKey(),
+                "reminders.push.private-key", keys.privateKey(),
+                "reminders.push.subject", "mailto:reminders@example.com",
+                "reminders.mail.host", "localhost",
+                "reminders.mail.port", "1",
+                "reminders.mail.from", "reminders@example.com")));
+
+        assertThatThrownBy(() -> start(environment))
+                .hasMessage("Site settings are missing. Set the environment variables REMINDERS_SITE_URL");
+    }
+
     /** Without what the test run has set, and without the shell's variables. */
     private static StandardEnvironment bareEnvironment() {
         var environment = new StandardEnvironment();

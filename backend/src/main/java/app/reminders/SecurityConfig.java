@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
@@ -23,14 +24,17 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, UserRepository users) throws Exception {
         return http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/account", "/api/session").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/account", "/api/session",
+                                "/api/password-reset-requests", "/api/password-resets").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()) // the site's static files: the sign-in page must load signed out
                 .addFilterAfter(new BodyLimitFilter(), HeaderWriterFilter.class) // so a 413 has the headers too
+                // before the request is let in or refused, and after CSRF, which needs no database
+                .addFilterBefore(new OldPasswordFilter(users), AuthorizationFilter.class)
                 .csrf(c -> c.spa())
                 .exceptionHandling(e -> e.authenticationEntryPoint(
                         (request, response, failure) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)))

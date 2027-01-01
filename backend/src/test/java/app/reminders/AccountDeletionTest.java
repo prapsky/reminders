@@ -55,6 +55,9 @@ class AccountDeletionTest {
     @Autowired
     TransactionTemplate transaction;
 
+    @Autowired
+    PasswordResetRepository resets;
+
     @MockitoSpyBean
     UserRepository users;
 
@@ -98,7 +101,7 @@ class AccountDeletionTest {
     private static final String REMINDER =
             "{\"title\":\"Pay rent\",\"date\":\"2099-01-11\",\"time\":\"09:00\",\"timeZone\":\"UTC\"}";
 
-    /** A user with something in every table: two sessions, phones, reminders, waiting sends, a failed sign-in. */
+    /** A user with something in every table: two sessions, phones, reminders, waiting sends, a failed sign-in, a link. */
     private SignedInClient userWithEverything(String name) throws Exception {
         String email = name + "@example.com";
         var first = SignedInClient.signUp(port, email);
@@ -108,6 +111,8 @@ class AccountDeletionTest {
         assertThat(first.post("/api/reminders", REMINDER).statusCode()).isEqualTo(201);
         db.sql("UPDATE reminders SET due_at = now() WHERE due_at > now()").update(); // the API takes no past time
         deliveries.queueDue(soon(), 1000);
+        long id = db.sql("SELECT id FROM users WHERE email = :email").param("email", email).query(Long.class).single();
+        assertThat(resets.create(PasswordResetService.hash(name), id, Instant.now(), soon(), 3)).isTrue();
         failToSignIn(name); // after the sign-in above, which forgot the count
         return first;
     }
@@ -115,8 +120,9 @@ class AccountDeletionTest {
     /** Every row of every table there is, so that a table added later cannot be forgotten. */
     private Map<String, List<String>> everyRow() {
         var rows = new LinkedHashMap<String, List<String>>();
-        db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'"
-                        + " ORDER BY 1")
+        // the requests for a reset link are counted by network address only: no row is a user's
+        db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN"
+                        + " ('flyway_schema_history', 'password_reset_requests') ORDER BY 1")
                 .query(String.class)
                 .list()
                 .forEach(table -> rows.put(table, db.sql("SELECT t::text FROM " + table + " t"

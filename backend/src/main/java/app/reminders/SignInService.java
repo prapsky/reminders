@@ -50,7 +50,7 @@ class SignInService implements SignInUseCase {
         }
         failures.forget(address, email);
         failures.uncount(address, ANY_EMAIL); // not forgotten: an own account must not reset the address
-        return new SignedInUser(user.get().id(), user.get().email());
+        return new SignedInUser(user.get().id(), user.get().email(), user.get().passwordVersion());
     }
 
     /**

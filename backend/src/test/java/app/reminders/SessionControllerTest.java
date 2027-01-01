@@ -45,7 +45,7 @@ class SessionControllerTest {
     @Test
     void theUseCaseGetsTheCredentialsAndTheAddressAndATooShortPasswordIsOnlyWrong() throws Exception {
         when(signIns.check(any(), anyString()))
-                .thenReturn(new SignInUseCase.SignedInUser(7, "dewi@example.com"));
+                .thenReturn(new SignInUseCase.SignedInUser(7, "dewi@example.com", 0));
 
         var response = signIn(VALID);
 

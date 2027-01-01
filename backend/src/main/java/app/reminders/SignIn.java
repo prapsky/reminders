@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 class SignIn {
     private final HttpSessionSecurityContextRepository sessions = new HttpSessionSecurityContextRepository();
 
-    void signIn(long userId, HttpServletRequest request, HttpServletResponse response) {
+    void signIn(long userId, int passwordVersion, HttpServletRequest request, HttpServletResponse response) {
         // a new session, not only a new id: an id planted before sign-in is worth nothing, and what
         // is tied to the old session (a phone) ends with it instead of passing to this user
         var old = request.getSession(false);
@@ -23,7 +23,7 @@ class SignIn {
         request.getSession();
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(new CurrentUser(userId), null, List.of()));
+                UsernamePasswordAuthenticationToken.authenticated(new CurrentUser(userId, passwordVersion), null, List.of()));
         SecurityContextHolder.setContext(context);
         sessions.saveContext(context, request, response);
     }
