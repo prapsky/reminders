@@ -1,8 +1,8 @@
 package app.loadtest;
 
-import app.reminders.FakePushService;
-import app.reminders.TestPostgres;
-import app.reminders.TestPushKeys;
+import app.reminders.support.FakePushService;
+import app.reminders.support.TestPostgres;
+import app.reminders.support.TestPushKeys;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;

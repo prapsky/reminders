@@ -1,6 +1,6 @@
 package app.loadtest;
 
-import app.reminders.FakePushService;
+import app.reminders.support.FakePushService;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;

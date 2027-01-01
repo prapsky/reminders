@@ -3,8 +3,8 @@ package app.loadtest;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import app.reminders.FakePushService;
-import app.reminders.TestPostgres;
+import app.reminders.support.FakePushService;
+import app.reminders.support.TestPostgres;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.sql.Connection;
 import java.sql.SQLException;
