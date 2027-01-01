@@ -34,6 +34,7 @@ class PasswordResetServiceTest {
     private static final String ADDRESS = "127.0.0.1";
 
     private final UserRepository users = mock(UserRepository.class);
+    private final SessionRepository sessions = mock(SessionRepository.class);
     private final PasswordResetRepository links = mock(PasswordResetRepository.class);
     private final ResetRequestRepository requests = mock(ResetRequestRepository.class);
     private final ReminderRepository reminders = mock(ReminderRepository.class);
@@ -43,7 +44,7 @@ class PasswordResetServiceTest {
     private final MailQueue queue = mock(MailQueue.class);
     private final MailGateway mailer = mock(MailGateway.class);
     private final List<Runnable> queued = new ArrayList<>();
-    private final PasswordResetService service = new PasswordResetService(users, links, requests, reminders,
+    private final PasswordResetService service = new PasswordResetService(users, sessions, links, requests, reminders,
             failures, passwords, new TransactionTemplate(transactions), queue, mailer,
             new SiteSettings("https://reminders.example.com"), Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -133,14 +134,14 @@ class PasswordResetServiceTest {
 
         service.reset("token", "new password");
 
-        var order = inOrder(passwords, transactions, users, reminders, links, failures);
+        var order = inOrder(passwords, transactions, users, sessions, reminders, links, failures);
         order.verify(passwords).encode("new password"); // not while the locks are held
         order.verify(transactions).getTransaction(any());
         order.verify(users).lock(7);
         order.verify(reminders).lockAll(7);
         order.verify(links).use(hash, NOW);
         order.verify(users).setPassword(7, "new-hash");
-        order.verify(users).deleteSessions(7);
+        order.verify(sessions).deleteOfUser(7);
         order.verify(links).useAll(7);
         order.verify(failures).forgetUser(7);
         order.verify(transactions).commit(any());
@@ -162,6 +163,6 @@ class PasswordResetServiceTest {
 
         verify(transactions).rollback(any());
         verify(users, never()).setPassword(anyLong(), any());
-        verify(users, never()).deleteSessions(anyLong());
+        verify(sessions, never()).deleteOfUser(anyLong());
     }
 }

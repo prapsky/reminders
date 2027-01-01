@@ -7,16 +7,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class AccountService implements AccountUseCase {
     private final UserRepository users;
+    private final SessionRepository sessions;
     private final ReminderRepository reminders;
     private final SignInFailureRepository failures;
     private final PasswordEncoder passwords;
 
     AccountService(
             UserRepository users,
+            SessionRepository sessions,
             ReminderRepository reminders,
             SignInFailureRepository failures,
             PasswordEncoder passwords) {
         this.users = users;
+        this.sessions = sessions;
         this.reminders = reminders;
         this.failures = failures;
         this.passwords = passwords;
@@ -39,7 +42,7 @@ class AccountService implements AccountUseCase {
     public void delete(long userId) {
         users.lock(userId);
         reminders.lockAll(userId);
-        users.deleteSessions(userId);
+        sessions.deleteOfUser(userId);
         failures.forgetUser(userId);
         users.delete(userId);
     }

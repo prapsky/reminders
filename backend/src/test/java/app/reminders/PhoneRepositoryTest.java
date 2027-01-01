@@ -53,8 +53,8 @@ class PhoneRepositoryTest {
     @Test
     void aSessionIsHeldByItsIdAndAnUnknownIdIsEmpty() {
         transaction.executeWithoutResult(status -> {
-            assertThat(phones.holdSession("id-1")).map(String::strip).contains("key-1");
-            assertThat(phones.holdSession("key-1")).isEmpty();
+            assertThat(new SessionRepository(db).hold("id-1")).map(String::strip).contains("key-1");
+            assertThat(new SessionRepository(db).hold("key-1")).isEmpty();
         });
     }
 

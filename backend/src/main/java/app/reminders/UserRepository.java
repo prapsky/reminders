@@ -43,10 +43,6 @@ class UserRepository {
         return prepare(new LockUserQuery(id).build()).query(Long.class).optional().isPresent();
     }
 
-    void deleteSessions(long id) {
-        prepare(new DeleteUserSessionsQuery(id).build()).update();
-    }
-
     void setPassword(long id, String passwordHash) {
         prepare(new SetPasswordQuery(id, passwordHash).build()).update();
     }

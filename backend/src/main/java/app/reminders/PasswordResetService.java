@@ -31,6 +31,7 @@ class PasswordResetService implements PasswordResetUseCase {
             """;
 
     private final UserRepository users;
+    private final SessionRepository sessions;
     private final PasswordResetRepository links;
     private final ResetRequestRepository requests;
     private final ReminderRepository reminders;
@@ -45,6 +46,7 @@ class PasswordResetService implements PasswordResetUseCase {
 
     PasswordResetService(
             UserRepository users,
+            SessionRepository sessions,
             PasswordResetRepository links,
             ResetRequestRepository requests,
             ReminderRepository reminders,
@@ -56,6 +58,7 @@ class PasswordResetService implements PasswordResetUseCase {
             SiteSettings site,
             Clock clock) {
         this.users = users;
+        this.sessions = sessions;
         this.links = links;
         this.requests = requests;
         this.reminders = reminders;
@@ -117,7 +120,7 @@ class PasswordResetService implements PasswordResetUseCase {
                 throw new Refusal.LinkNotValid();
             }
             users.setPassword(userId, passwordHash);
-            users.deleteSessions(userId);
+            sessions.deleteOfUser(userId);
             links.useAll(userId);
             failures.forgetUser(userId);
         });

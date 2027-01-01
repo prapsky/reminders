@@ -11,10 +11,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 class AccountServiceTest {
     private final UserRepository users = mock(UserRepository.class);
+    private final SessionRepository sessions = mock(SessionRepository.class);
     private final ReminderRepository reminders = mock(ReminderRepository.class);
     private final SignInFailureRepository failures = mock(SignInFailureRepository.class);
     private final PasswordEncoder passwords = mock(PasswordEncoder.class);
-    private final AccountService service = new AccountService(users, reminders, failures, passwords);
+    private final AccountService service = new AccountService(users, sessions, reminders, failures, passwords);
     private final Credentials dewi = new Credentials("dewi@example.com", "abcd1234");
 
     @Test

@@ -13,18 +13,19 @@ import org.junit.jupiter.api.Test;
 
 class PhoneServiceTest {
     private final PhoneRepository phones = mock(PhoneRepository.class);
-    private final PhoneService service = new PhoneService(phones);
+    private final SessionRepository sessions = mock(SessionRepository.class);
+    private final PhoneService service = new PhoneService(phones, sessions);
     private final PushSubscription phone = new PushSubscription("https://a/1", "p", "a");
 
     @Test
     void theWriteLockComesBeforeTheSessionsAndTheOldPhoneGoesBeforeTheNewOneComes() {
-        when(phones.holdSession("id-1")).thenReturn(Optional.of("key-1"));
+        when(sessions.hold("id-1")).thenReturn(Optional.of("key-1"));
 
         service.save("id-1", phone);
 
-        var order = inOrder(phones);
+        var order = inOrder(phones, sessions);
         order.verify(phones).lockWrites();
-        order.verify(phones).holdSession("id-1");
+        order.verify(sessions).hold("id-1");
         order.verify(phones).delete("key-1", "https://a/1");
         order.verify(phones).insert("key-1", phone);
     }

@@ -8,8 +8,11 @@ import org.springframework.transaction.annotation.Transactional;
 class PhoneService implements PhoneUseCase {
     private final PhoneRepository phones;
 
-    PhoneService(PhoneRepository phones) {
+    private final SessionRepository sessions;
+
+    PhoneService(PhoneRepository phones, SessionRepository sessions) {
         this.phones = phones;
+        this.sessions = sessions;
     }
 
     /**
@@ -20,7 +23,7 @@ class PhoneService implements PhoneUseCase {
     @Transactional
     public void save(String sessionId, PushSubscription phone) {
         phones.lockWrites();
-        String key = phones.holdSession(sessionId).orElseThrow(Refusal.SessionEnded::new);
+        String key = sessions.hold(sessionId).orElseThrow(Refusal.SessionEnded::new);
         phones.delete(key, phone.endpoint());
         phones.insert(key, phone);
     }
