@@ -2,6 +2,8 @@
 
 A website for reminders. A Java backend (`backend/`) serves both the API and the built React site (`frontend/`).
 
+The API is described in `docs/CONTRACT.md`, and what was decided and why in `docs/PLAN.md`.
+
 ## Install first
 
 - A JDK, Java 25 or newer (`java -version`).
