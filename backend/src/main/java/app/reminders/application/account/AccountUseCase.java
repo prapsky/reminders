@@ -7,8 +7,8 @@ public interface AccountUseCase {
     /** Throws {@link Refusal.SessionEnded} when the user is gone. */
     String email(long userId);
 
-    /** The new user's id. Throws {@link Refusal.EmailTaken}. */
-    long signUp(Credentials credentials);
+    /** The new user's id. Throws {@link Refusal.EmailTaken} or {@link Refusal.TooManyAttempts}. */
+    long signUp(Credentials credentials, String address);
 
     /** Whether the password is no longer the one of this version; true too when the user is gone. */
     boolean passwordChanged(long userId, int passwordVersion);

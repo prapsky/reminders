@@ -69,7 +69,9 @@ class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     Account create(@RequestBody SignUpRequest body, HttpServletRequest request, HttpServletResponse response) {
         Credentials credentials = body.toInput(mailAddresses::accepts);
-        signIn.signIn(accounts.signUp(credentials), NEW_ACCOUNT_PASSWORD_VERSION, request, response);
+        // shortcut: the peer address; behind a proxy, set how the visitor's address is read (PLAN.md decision 23)
+        long userId = accounts.signUp(credentials, request.getRemoteAddr());
+        signIn.signIn(userId, NEW_ACCOUNT_PASSWORD_VERSION, request, response);
         return new Account(credentials.email());
     }
 

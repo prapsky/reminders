@@ -19,9 +19,9 @@ What was decided while building, and why. Code and migrations cite these numbers
 | 13 | A time skipped by a clock change moves later; a time that occurs twice means the first | Java's normal behaviour |
 | 14 | Malformed requests that Tomcat or the firewall refuses may lack the JSON body or the security headers (ticket 05, two gaps accepted). So a malformed page address, such as one with `//` or `;`, shows a plain error instead of "Page not found" (ticket 47) | The site never sends them and nothing internal leaks |
 | 15 | The app listens on 127.0.0.1 unless configured otherwise | Local only for now |
-| 21 | Sign-up has no request limit for now; add one before the site is hosted | The PRD asks for a limit only on failed sign-ins, and the site is local. The 409 for a known address is what the PRD asks for |
+| 21 | Sign-up is limited to 20 tries in 15 minutes from one network address, then it waits 15 minutes; a taken email counts, a malformed request does not (user, 2027-01-02) | The 409 for a known address is what the PRD asks for, so without a limit one address could ask for any number of emails. 20 and not fewer, because phones on one mobile network or Wi-Fi can share an address |
 | 22 | A value of the wrong JSON type gives 400 without naming the field; an email needs a dot in its domain | The site never sends the first; the second is the usual shape of a real address |
-| 23 | Before hosting behind a proxy: set how the visitor's address is read, because the sign-in limit uses it | On localhost there is no proxy |
+| 23 | Before hosting behind a proxy: set how the visitor's address is read, because the limits on sign-in, sign-up and reset mails use it | On localhost there is no proxy |
 | 25 | The main-class fix is an annotation on `LocalApp`, not a setting in `pom.xml` (ticket 11) | A setting there would also change `spring-boot:run` |
 | 27 | The empty list gets one icon as inline SVG, in ticket 17 | DESIGN.md asks for an icon there; one icon needs no icon library |
 | 28 | Before hosting: decide on a limit for the number of reminders per user | The PRD asks for none, and the site is local |

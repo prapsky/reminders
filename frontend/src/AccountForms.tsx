@@ -67,6 +67,17 @@ function AccountForm({ path, onSignedIn, submitLabel, busyLabel, password, other
 
 type Page = Pick<Form, 'onSignedIn'>
 
+function waitMessage(retryAfter?: number) {
+  if (!retryAfter) return 'Wait a while, then try again.'
+  const minutes = Math.ceil(retryAfter / 60)
+  return `Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`
+}
+
+function signUpFailure({ code, retryAfter }: ApiError) {
+  if (code !== 'too_many_attempts') return 'We could not create your account. Please try again.'
+  return `Too many tries to create an account. ${waitMessage(retryAfter)}`
+}
+
 export function SignUp({ onSignedIn }: Page) {
   return (
     <>
@@ -76,7 +87,7 @@ export function SignUp({ onSignedIn }: Page) {
         submitLabel="Create account"
         busyLabel="Creating account…"
         password={{ autoComplete: 'new-password', hint: 'At least 8 characters.' }}
-        otherFailureMessage={() => 'We could not create your account. Please try again.'}
+        otherFailureMessage={signUpFailure}
       />
       <p>
         Already have an account? <Link to="/sign-in">Sign in</Link>
@@ -88,9 +99,7 @@ export function SignUp({ onSignedIn }: Page) {
 function signInFailure({ code, retryAfter }: ApiError) {
   if (code === 'wrong_credentials') return 'The email address or password is not correct.'
   if (code !== 'too_many_attempts') return 'We could not sign you in. Please try again.'
-  if (!retryAfter) return 'Too many failed sign-ins. Wait a while, then try again.'
-  const minutes = Math.ceil(retryAfter / 60)
-  return `Too many failed sign-ins. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`
+  return `Too many failed sign-ins. ${waitMessage(retryAfter)}`
 }
 
 export function SignIn({ onSignedIn }: Page) {
