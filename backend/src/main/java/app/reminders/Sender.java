@@ -3,8 +3,6 @@ package app.reminders;
 import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,11 +25,6 @@ import org.springframework.stereotype.Service;
 public class Sender {
     /** How long a claim lasts. Longer than a send can take, and short enough to make up a crash within a minute. */
     static final Duration CLAIM = Duration.ofSeconds(30);
-    /** The waits before the second attempt, the third, and so on; after the last, about two days in, it is given up. */
-    static final List<Duration> WAITS = List.of(Duration.ofSeconds(10), Duration.ofSeconds(30), Duration.ofMinutes(1),
-            Duration.ofMinutes(5), Duration.ofMinutes(15), Duration.ofHours(1), Duration.ofHours(3),
-            Duration.ofHours(6), Duration.ofHours(12), Duration.ofHours(24));
-    private static final Duration LONGEST_WAIT = Duration.ofHours(24);
     private static final int REMINDERS_AT_ONCE = 1000;
     private static final Logger log = LoggerFactory.getLogger(Sender.class);
 
@@ -135,9 +128,10 @@ public class Sender {
         String tag = "reminder-" + delivery.reminderId() + "-" + delivery.dueAt().getEpochSecond();
         var reply = push.send(notification.phone(),
                 WebPush.message(notification.title(), notification.description(), tag));
-        switch (reply.outcome()) {
-            case SENT -> deliveries.delete(delivery);
-            case GONE -> {
+        var next = AfterPush.of(reply.outcome(), reply.retryAfter(), delivery.attempts());
+        switch (next.step()) {
+            case DONE -> deliveries.delete(delivery);
+            case REMOVE_PHONE -> {
                 failed(reply, delivery, "phone removed");
                 if (phones.deleteGone(delivery.session(), notification.phone().endpoint())) {
                     deliveries.delete(delivery);
@@ -145,20 +139,15 @@ public class Sender {
                     deliveries.retry(delivery, clock.instant()); // the phone subscribed anew meanwhile
                 }
             }
-            case LATER -> {
-                if (delivery.attempts() > WAITS.size()) {
-                    failed(reply, delivery, "given up");
-                    deliveries.delete(delivery);
-                } else {
-                    failed(reply, delivery, "to be tried again");
-                    var wait = WAITS.get(delivery.attempts() - 1);
-                    if (reply.retryAfter().compareTo(wait) > 0) {
-                        wait = reply.retryAfter().compareTo(LONGEST_WAIT) > 0 ? LONGEST_WAIT : reply.retryAfter();
-                    }
-                    deliveries.retry(delivery, clock.instant().plus(wait));
-                }
+            case RETRY -> {
+                failed(reply, delivery, "to be tried again");
+                deliveries.retry(delivery, clock.instant().plus(next.retryIn()));
             }
-            case REFUSED -> {
+            case GIVE_UP -> {
+                failed(reply, delivery, "given up");
+                deliveries.delete(delivery);
+            }
+            case DROP -> {
                 failed(reply, delivery, "not sent");
                 deliveries.delete(delivery);
             }

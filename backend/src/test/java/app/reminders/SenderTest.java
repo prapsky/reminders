@@ -256,7 +256,7 @@ class SenderTest {
         var later = DUE.plusSeconds(3600);
         move(id, later);
 
-        at(DUE.plus(Sender.WAITS.getFirst()));
+        at(DUE.plus(AfterPush.WAITS.getFirst()));
         sender.sendDue();
         assertThat(phone.received()).hasSize(1); // only the attempt made before the change
         assertThat(count("deliveries")).isZero();
@@ -514,7 +514,7 @@ class SenderTest {
 
         var now = DUE;
         int tries = 1;
-        for (Duration wait : Sender.WAITS) {
+        for (Duration wait : AfterPush.WAITS) {
             at(now.plus(wait).minusSeconds(1));
             sender.sendDue();
             assertThat(phone.received()).hasSize(tries);
@@ -642,11 +642,11 @@ class SenderTest {
         var plain = new PushSubscription(phone.endpoint.replace("https:", "http:"), phone.p256dh, phone.auth);
         assertThat(client(PUSH.host()).send(plain, message).kind()).isEqualTo("host not allowed");
         assertThat(phone.received()).isEmpty();
-        assertThat(client(PUSH.host()).send(subscription, message).outcome()).isEqualTo(PushClient.Outcome.SENT);
+        assertThat(client(PUSH.host()).send(subscription, message).outcome()).isEqualTo(PushOutcome.SENT);
         // nothing listens there: may work later, and the kind names no address
         var closed = new PushSubscription("https://localhost:1/secret-path", phone.p256dh, phone.auth);
         assertThat(client("localhost:1").send(closed, message))
-                .isEqualTo(new PushClient.Reply(PushClient.Outcome.LATER, "connection: ConnectException"));
+                .isEqualTo(new PushClient.Reply(PushOutcome.LATER, "connection: ConnectException"));
     }
 
     private PushClient client(String allowed) {

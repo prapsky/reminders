@@ -30,20 +30,9 @@ import org.springframework.stereotype.Component;
 /** One notification to one push service. The address came from a browser, so it is checked again before it is called. */
 @Component
 class PushClient {
-    enum Outcome {
-        /** Taken by the push service. */
-        SENT,
-        /** The push service no longer knows the phone. */
-        GONE,
-        /** May work later. */
-        LATER,
-        /** Would be refused again. */
-        REFUSED
-    }
-
     /** {@code kind} says what happened without naming the phone; {@code retryAfter} is zero when not asked for. */
-    record Reply(Outcome outcome, String kind, Duration retryAfter) {
-        Reply(Outcome outcome, String kind) {
+    record Reply(PushOutcome outcome, String kind, Duration retryAfter) {
+        Reply(PushOutcome outcome, String kind) {
             this(outcome, kind, Duration.ZERO);
         }
     }
@@ -70,7 +59,7 @@ class PushClient {
 
     Reply send(PushSubscription phone, byte[] message) throws InterruptedException {
         if (!PhoneRequest.isAllowed(phone.endpoint(), settings.allowedHosts())) {
-            return new Reply(Outcome.REFUSED, "host not allowed");
+            return new Reply(PushOutcome.REFUSED, "host not allowed");
         }
         var address = URI.create(phone.endpoint());
         int port = address.getPort() < 0 ? 443 : address.getPort();
@@ -80,10 +69,10 @@ class PushClient {
             // changed in between would still have to show a certificate for an allowed push host.
             try {
                 if (Arrays.stream(InetAddress.getAllByName(address.getHost())).anyMatch(PushClient::isInternal)) {
-                    return new Reply(Outcome.REFUSED, "internal address");
+                    return new Reply(PushOutcome.REFUSED, "internal address");
                 }
             } catch (UnknownHostException e) {
-                return new Reply(Outcome.LATER, "unknown host");
+                return new Reply(PushOutcome.LATER, "unknown host");
             }
         }
         HttpRequest request;
@@ -99,18 +88,18 @@ class PushClient {
                             WebPush.encrypt(message, phone.p256dh(), phone.auth())))
                     .build();
         } catch (GeneralSecurityException | IllegalArgumentException e) {
-            return new Reply(Outcome.REFUSED, "not encryptable");
+            return new Reply(PushOutcome.REFUSED, "not encryptable");
         }
         CompletableFuture<HttpResponse<Void>> call = http.sendAsync(request, info -> new Discard());
         try {
             // over the whole exchange: a request's own timeout ends when the reply's headers arrive
             return reply(call.get(timeout.toMillis(), TimeUnit.MILLISECONDS));
         } catch (TimeoutException e) {
-            return new Reply(Outcome.LATER, "no answer in time");
+            return new Reply(PushOutcome.LATER, "no answer in time");
         } catch (ExecutionException e) {
             var cause = e.getCause();
             // the class only: a message may hold the address
-            return new Reply(Outcome.LATER,
+            return new Reply(PushOutcome.LATER,
                     (cause instanceof IOException ? "connection: " : "error: ") + cause.getClass().getSimpleName());
         } finally {
             call.cancel(true);
@@ -119,11 +108,11 @@ class PushClient {
 
     private Reply reply(HttpResponse<Void> response) {
         int status = response.statusCode();
-        var outcome = status / 100 == 2 ? Outcome.SENT
-                : status == 404 || status == 410 ? Outcome.GONE
+        var outcome = status / 100 == 2 ? PushOutcome.SENT
+                : status == 404 || status == 410 ? PushOutcome.GONE
                 // 401 and 403 say our key or contact is wrong, not the phone
-                : status == 401 || status == 403 || status == 408 || status == 429 || status >= 500 ? Outcome.LATER
-                : Outcome.REFUSED;
+                : status == 401 || status == 403 || status == 408 || status == 429 || status >= 500 ? PushOutcome.LATER
+                : PushOutcome.REFUSED;
         var retryAfter = response.headers().firstValue("Retry-After").map(this::wait).orElse(Duration.ZERO);
         return new Reply(outcome, "status " + status, retryAfter);
     }
