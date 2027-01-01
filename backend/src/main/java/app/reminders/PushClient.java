@@ -104,13 +104,20 @@ class PushClient implements PushGateway {
 
     private Reply reply(HttpResponse<Void> response) {
         int status = response.statusCode();
-        var outcome = status / 100 == 2 ? PushOutcome.SENT
-                : status == 404 || status == 410 ? PushOutcome.GONE
-                // 401 and 403 say our key or contact is wrong, not the phone
-                : status == 401 || status == 403 || status == 408 || status == 429 || status >= 500 ? PushOutcome.LATER
-                : PushOutcome.REFUSED;
         var retryAfter = response.headers().firstValue("Retry-After").map(this::wait).orElse(Duration.ZERO);
-        return new Reply(outcome, "status " + status, retryAfter);
+        return new Reply(outcome(status), "status " + status, retryAfter);
+    }
+
+    private static PushOutcome outcome(int status) {
+        if (status / 100 == 2) {
+            return PushOutcome.SENT;
+        }
+        return switch (status) {
+            case 404, 410 -> PushOutcome.GONE;
+            // 401 and 403 say our key or contact is wrong, not the phone
+            case 401, 403, 408, 429 -> PushOutcome.LATER;
+            default -> status >= 500 ? PushOutcome.LATER : PushOutcome.REFUSED;
+        };
     }
 
     /** Seconds or a date; zero when it is neither. */
