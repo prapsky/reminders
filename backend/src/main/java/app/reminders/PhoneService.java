@@ -7,16 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class PhoneService implements PhoneUseCase {
     private final PhoneRepository phones;
-    private final PushSettings settings;
 
-    PhoneService(PhoneRepository phones, PushSettings settings) {
+    PhoneService(PhoneRepository phones) {
         this.phones = phones;
-        this.settings = settings;
-    }
-
-    @Override
-    public String publicKey() {
-        return settings.publicKey();
     }
 
     /**

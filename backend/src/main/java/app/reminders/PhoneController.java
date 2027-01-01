@@ -32,8 +32,9 @@ class PhoneController {
         phones.save(request.getSession().getId(), phone);
     }
 
+    /** What the browser takes as applicationServerKey when it subscribes. */
     @GetMapping("/api/push-key")
     PushKey pushKey(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user) {
-        return new PushKey(phones.publicKey());
+        return new PushKey(settings.publicKey());
     }
 }

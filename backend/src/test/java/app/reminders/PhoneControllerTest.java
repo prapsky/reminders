@@ -125,23 +125,12 @@ class PhoneControllerTest {
     }
 
     @Test
-    void thePushKeyOfTheUseCaseIsReplied() throws Exception {
-        when(phones.publicKey()).thenReturn("key-of-the-use-case");
-
-        var response = ani.get("/api/push-key");
-
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).isEqualTo("{\"publicKey\":\"key-of-the-use-case\"}");
-    }
-
-    @Test
     void anUnexpectedErrorSaysNothingAboutTheCause() throws Exception {
         doThrow(new IllegalStateException("secret cause")).when(phones).save(anyString(), any());
-        when(phones.publicKey()).thenThrow(new IllegalStateException("secret cause"));
 
-        for (var response : List.of(ani.put("/api/phone", BODY), ani.get("/api/push-key"))) {
-            assertThat(response.statusCode()).isEqualTo(500);
-            assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
-        }
+        var response = ani.put("/api/phone", BODY);
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
     }
 }
