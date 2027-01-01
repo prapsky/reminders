@@ -1,6 +1,6 @@
 # 32: reset-password-page
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
 Blocked by: 13 (31 for the check)
 Requirements: FR-6.7
