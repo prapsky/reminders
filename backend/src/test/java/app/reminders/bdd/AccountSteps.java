@@ -162,7 +162,11 @@ public class AccountSteps {
         db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'")
                 .query(String.class)
                 .list()
-                .forEach(table -> rows.put(table, db.sql("SELECT count(*) FROM " + table).query(Long.class).single()));
+                // the count of sign-ups is the network address's, not a user's
+                .forEach(table -> rows.put(table, db.sql("SELECT count(*) FROM " + table
+                                + (table.equals("sign_in_failures") ? " WHERE email <> 'sign-up'" : ""))
+                        .query(Long.class)
+                        .single()));
         return rows;
     }
 

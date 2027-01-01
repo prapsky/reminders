@@ -226,6 +226,7 @@ class PhoneTest {
     @Test
     void savingWhileSigningOutLeavesNoPhoneAndNoServerError() throws Exception {
         for (int round = 0; round < 15; round++) {
+            db.sql("DELETE FROM sign_in_failures").update(); // the rounds make more accounts than one address may
             var ani = signUp("ani" + round);
             var budi = signUp("budi" + round);
             save(ani, FIRST);

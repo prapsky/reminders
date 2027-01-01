@@ -129,7 +129,7 @@ class AccountDeletionTest {
                 .query(String.class)
                 .list()
                 .forEach(table -> rows.put(table, db.sql("SELECT t::text FROM " + table + " t"
-                                + (table.equals("sign_in_failures") ? " WHERE email <> ''" : "") + " ORDER BY 1")
+                                + (table.equals("sign_in_failures") ? " WHERE email NOT IN ('', 'sign-up')" : "") + " ORDER BY 1")
                         .query(String.class)
                         .list()));
         return rows;

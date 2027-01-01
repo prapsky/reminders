@@ -69,8 +69,11 @@ class SignInLimitTest {
     }
 
     private void signUp(String email) throws Exception {
-        assertThat(client.send(request("/api/account", email, "abcd1234"), HttpResponse.BodyHandlers.ofString())
-                .statusCode()).isEqualTo(201);
+        assertThat(trySignUp(email).statusCode()).isEqualTo(201);
+    }
+
+    private HttpResponse<String> trySignUp(String email) throws Exception {
+        return client.send(request("/api/account", email, "abcd1234"), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> signIn(String email, String password) throws Exception {
@@ -163,5 +166,42 @@ class SignInLimitTest {
 
         assertThat(statuses).filteredOn(s -> s == 401).hasSize(5);
         assertThat(statuses).filteredOn(s -> s == 429).hasSize(15);
+    }
+
+    @Test
+    void afterTwentySignUpsAnAddressWaits15MinutesAndTakenEmailsCount() throws Exception {
+        signUp("dewi@example.com");
+        for (int i = 0; i < 10; i++) {
+            assertThat(trySignUp("dewi@example.com").statusCode()).isEqualTo(409);
+        }
+        for (int i = 0; i < 9; i++) {
+            signUp("new" + i + "@example.com");
+        }
+
+        var refused = trySignUp("late@example.com");
+
+        assertThat(refused.statusCode()).isEqualTo(429);
+        assertThat(refused.body()).isEqualTo("{\"error\":\"too_many_attempts\",\"fields\":{}}");
+        assertThat(refused.headers().firstValue("retry-after")).hasValue("900");
+        assertThat(refused.headers().allValues("set-cookie")).noneMatch(c -> c.startsWith("SESSION="));
+        assertThat(trySignUp("dewi@example.com").statusCode()).isEqualTo(429);
+        assertThat(status("late@example.com", "abcd1234")).isEqualTo(401);
+        assertThat(status("dewi@example.com", "abcd1234")).isEqualTo(200);
+        after(Duration.ofMinutes(15));
+        signUp("late@example.com");
+    }
+
+    @Test
+    void signUpsAtTheSameMomentDoNotSlipPastTheLimit() throws Exception {
+        var sent = new ArrayList<CompletableFuture<HttpResponse<String>>>();
+        for (int i = 0; i < 25; i++) {
+            sent.add(client.sendAsync(
+                    request("/api/account", "new" + i + "@example.com", "abcd1234"), HttpResponse.BodyHandlers.ofString()));
+        }
+
+        var statuses = sent.stream().map(f -> f.join().statusCode()).toList();
+
+        assertThat(statuses).filteredOn(s -> s == 201).hasSize(20);
+        assertThat(statuses).filteredOn(s -> s == 429).hasSize(5);
     }
 }

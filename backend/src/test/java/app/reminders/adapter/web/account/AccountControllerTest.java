@@ -67,13 +67,13 @@ class AccountControllerTest {
 
     @Test
     void theUseCaseGetsTheStrippedEmailAndThePasswordAsSent() throws Exception {
-        when(accounts.signUp(any())).thenReturn(7L);
+        when(accounts.signUp(any(), any())).thenReturn(7L);
 
         var response = signUp(VALID);
 
         assertThat(response.statusCode()).isEqualTo(201);
         assertThat(response.body()).isEqualTo("{\"email\":\"Dewi@example.com\"}");
-        verify(accounts).signUp(new Credentials("Dewi@example.com", " abcd1234 "));
+        verify(accounts).signUp(new Credentials("Dewi@example.com", " abcd1234 "), "127.0.0.1");
     }
 
     @ParameterizedTest
@@ -91,7 +91,7 @@ class AccountControllerTest {
 
     @Test
     void aTakenEmailIsAConflict() throws Exception {
-        when(accounts.signUp(any())).thenThrow(new Refusal.EmailTaken());
+        when(accounts.signUp(any(), any())).thenThrow(new Refusal.EmailTaken());
 
         var response = signUp(VALID);
 
@@ -101,7 +101,7 @@ class AccountControllerTest {
 
     @Test
     void theAccountIsAskedForWithTheUserOfTheSession() throws Exception {
-        when(accounts.signUp(any())).thenReturn(7L);
+        when(accounts.signUp(any(), any())).thenReturn(7L);
         var dewi = SignedInClient.signUp(port, "dewi@example.com");
         when(accounts.email(7)).thenReturn("dewi@example.com");
 
@@ -114,7 +114,7 @@ class AccountControllerTest {
 
     @Test
     void anAccountThatIsGoneIsSignedOutAndAnErrorSaysNothingAboutTheCause() throws Exception {
-        when(accounts.signUp(any())).thenReturn(7L);
+        when(accounts.signUp(any(), any())).thenReturn(7L);
         var dewi = SignedInClient.signUp(port, "dewi@example.com");
         when(accounts.email(anyLong()))
                 .thenThrow(new Refusal.SessionEnded())
@@ -131,7 +131,7 @@ class AccountControllerTest {
 
     @Test
     void theAccountOfTheSessionIsTheOneDeleted() throws Exception {
-        when(accounts.signUp(any())).thenReturn(7L);
+        when(accounts.signUp(any(), any())).thenReturn(7L);
         var dewi = SignedInClient.signUp(port, "dewi@example.com");
 
         assertThat(dewi.delete("/api/account?userId=2").statusCode()).isEqualTo(204);

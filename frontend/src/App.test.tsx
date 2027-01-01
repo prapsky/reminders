@@ -267,6 +267,19 @@ test.each([
   expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
 })
 
+test('too many sign-ups: the user is told how long to wait and keeps what was typed', async () => {
+  const body = JSON.stringify({ error: 'too_many_attempts', fields: {} })
+  server(() => new Response(body, { status: 429, headers: { 'Retry-After': '900' } }))
+  const user = await openSignUp()
+
+  await submit(user, 'dewi@example.test', 'abcd1234')
+
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Too many tries to create an account. Try again in 15 minutes.',
+  )
+  expect([input('Email').value, input('Password').value]).toEqual(['dewi@example.test', 'abcd1234'])
+})
+
 test('a refused CSRF token is fetched again, so that trying again can work', async () => {
   const fetch = server(refused(403, 'forbidden'))
   const user = await openSignUp()

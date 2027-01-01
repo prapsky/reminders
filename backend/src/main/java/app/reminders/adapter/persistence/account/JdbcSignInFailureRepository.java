@@ -7,7 +7,10 @@ import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Counts of failed sign-ins. An email of "" is the count of the whole address; capitals make no difference. */
+/**
+ * Counts of failed sign-ins. An email of "" is the count of the whole address, and "sign-up" that of its sign-ups;
+ * capitals make no difference.
+ */
 @Repository
 class JdbcSignInFailureRepository implements SignInFailureRepository {
     private final JdbcClient db;

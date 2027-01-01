@@ -24,7 +24,7 @@ The server answers these paths with the site's `index.html`: `/`, `/sign-in`, `/
 |---|---|---|---|
 | `GET /api/health` *public* | | 200 `{"status":"ok"}` | |
 | `GET /api/account` | | 200 `{"email"}` | |
-| `POST /api/account` *public* | `{"email","password"}` | 201 `{"email"}`, signed in | 400, 409 `email_taken` |
+| `POST /api/account` *public* | `{"email","password"}` | 201 `{"email"}`, signed in | 400, 409 `email_taken`, 429 with `Retry-After` (seconds) |
 | `DELETE /api/account` | | 204, signed out everywhere | |
 | `POST /api/session` *public* | `{"email","password"}` | 200 `{"email"}` | 400, 401 `wrong_credentials`, 429 with `Retry-After` (seconds) |
 | `DELETE /api/session` | | 204 | |
