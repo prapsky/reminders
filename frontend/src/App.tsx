@@ -5,6 +5,7 @@ import { EditReminder, NewReminder } from './ReminderForm'
 import { ReminderList } from './ReminderList'
 import { Notifications, usePhone } from './Notifications'
 import { SignIn, SignOut, SignUp, type Account } from './AccountForms'
+import { DeleteAccount } from './DeleteAccount'
 
 // Every other page needs an account.
 const openPages = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
@@ -60,6 +61,8 @@ export function App() {
     setAttempt((n) => n + 1)
   }
 
+  const signedOut = () => setSession({ state: 'ready', account: null })
+
   // One case for each page the server serves (CONTRACT.md, "Pages").
   let title = 'Reminders'
   let page: ReactNode
@@ -69,7 +72,8 @@ export function App() {
         <>
           <Notifications {...phone} />
           <ReminderList />
-          <SignOut onSignedOut={() => setSession({ state: 'ready', account: null })} />
+          <SignOut onSignedOut={signedOut} />
+          <DeleteAccount onDeleted={signedOut} />
         </>
       )
       break
