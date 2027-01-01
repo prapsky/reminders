@@ -12,15 +12,12 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 /**
  * A due reminder becomes one delivery per phone, claimed for a while, sent with no transaction open, and deleted or
  * given a later time. A sender that dies leaves its claims to run out, so the message is sent again, with the same
  * tag. Never {@code @Transactional}: every statement commits on its own.
  */
-@Service
 public class Sender {
     /** Must be longer than a send can take; short enough to make up a crash within a minute. */
     static final Duration CLAIM = Duration.ofSeconds(30);
@@ -44,7 +41,6 @@ public class Sender {
      * 200 sends at once. A host with 75 under way gets no more claimed, so a hanging one leaves room for the others and,
      * with claims of 25, never has more than 99: under the 100 streams a push service's connection allows.
      */
-    @Autowired
     Sender(DeliveryRepository deliveries, PhoneRepository phones, PushGateway push, Clock clock) {
         this(deliveries, phones, push, clock, 200, 75, 25);
     }

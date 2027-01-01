@@ -28,7 +28,7 @@ class ReminderRepositoryTest {
     JdbcClient db;
 
     @MockitoSpyBean
-    ReminderRepository reminders;
+    JdbcReminderRepository reminders;
 
     @Autowired
     ReminderPageRepository pages;

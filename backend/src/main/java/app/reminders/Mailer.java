@@ -48,6 +48,11 @@ class Mailer implements MailGateway {
     }
 
     @Override
+    public boolean accepts(String address) {
+        return MailSettings.isOneAddress(address);
+    }
+
+    @Override
     public void send(String to, String subject, String text) {
         if (!MailSettings.isOneAddress(to)) {
             throw new MailNotSentException("the address is not valid");

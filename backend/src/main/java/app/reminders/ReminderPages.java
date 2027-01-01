@@ -7,9 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 class ReminderPages implements ReminderPageRepository {
-    private final ReminderRepository reminders;
+    private final JdbcReminderRepository reminders;
 
-    ReminderPages(ReminderRepository reminders) {
+    ReminderPages(JdbcReminderRepository reminders) {
         this.reminders = reminders;
     }
 

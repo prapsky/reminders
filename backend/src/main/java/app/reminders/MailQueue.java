@@ -8,13 +8,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 /**
  * Sends after the reply, so that a slow or dead mail server holds up no request; what does not fit is dropped.
  * Kept in memory only: what is waiting when the server stops is not sent.
  */
-@Component
+@Service
 public class MailQueue {
     static final int SENDING = 2;
     static final int WAITING = 100;

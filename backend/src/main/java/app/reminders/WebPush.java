@@ -90,7 +90,7 @@ final class WebPush {
                 .array();
     }
 
-    static String authorization(String audience, PushSettings settings, Instant now)
+    static String authorization(String audience, PushConfiguration settings, Instant now)
             throws GeneralSecurityException {
         var claims = Map.of("aud", audience, "exp", now.plusSeconds(12 * 3600).getEpochSecond(),
                 "sub", settings.subject());

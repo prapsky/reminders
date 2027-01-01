@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.RestController;
 class PhoneController {
     record PushKey(String publicKey) {}
 
-    private final PushSettings settings;
+    private final PushConfiguration settings;
     private final PhoneUseCase phones;
 
-    PhoneController(PushSettings settings, PhoneUseCase phones) {
+    PhoneController(PushConfiguration settings, PhoneUseCase phones) {
         this.settings = settings;
         this.phones = phones;
     }

@@ -18,7 +18,7 @@ record PhoneRequest(String endpoint, Keys keys) {
     }
 
     private static final int MAX_ENDPOINT = 2048;
-    PushSubscription toInput(PushSettings settings) {
+    PushSubscription toInput(PushConfiguration settings) {
         var fields = new LinkedHashMap<String, String>();
         String address = text(fields, "endpoint", endpoint);
         if (address.length() > MAX_ENDPOINT) {

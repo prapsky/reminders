@@ -32,6 +32,12 @@ public class RemindersApplication {
                 .build();
     }
 
+    /** Built here, as it has a second constructor for other limits and the use case may not say which to take. */
+    @Bean
+    Sender sender(DeliveryRepository deliveries, PhoneRepository phones, PushGateway push, Clock clock) {
+        return new Sender(deliveries, phones, push, clock);
+    }
+
     /** A number or a boolean where the contract says text is a 400, not text. */
     @Bean
     JsonMapperBuilderCustomizer noScalarsAsText() {

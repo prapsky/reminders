@@ -33,16 +33,16 @@ class PushClient implements PushGateway {
     private static final String TTL = String.valueOf(Duration.ofDays(28).toSeconds());
 
     private final HttpClient http;
-    private final PushSettings settings;
+    private final PushConfiguration settings;
     private final Clock clock;
     private final Duration timeout;
 
     @Autowired
-    PushClient(HttpClient pushHttpClient, PushSettings settings, Clock clock) {
+    PushClient(HttpClient pushHttpClient, PushConfiguration settings, Clock clock) {
         this(pushHttpClient, settings, clock, Duration.ofSeconds(10));
     }
 
-    PushClient(HttpClient http, PushSettings settings, Clock clock, Duration timeout) {
+    PushClient(HttpClient http, PushConfiguration settings, Clock clock, Duration timeout) {
         this.http = http;
         this.settings = settings;
         this.clock = clock;

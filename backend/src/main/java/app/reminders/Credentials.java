@@ -3,6 +3,7 @@ package app.reminders;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 record Credentials(String email, String password) {
@@ -16,20 +17,21 @@ record Credentials(String email, String password) {
     }
 
     Map<String, String> invalidFields() {
-        return invalidFields(false);
+        return check(null);
     }
 
-    Map<String, String> invalidSignUpFields() {
-        return invalidFields(true);
+    /** {@code mailable} is the mailer's own rule: a new account must be able to get mail. */
+    Map<String, String> invalidSignUpFields(Predicate<String> mailable) {
+        return check(mailable);
     }
 
-    private Map<String, String> invalidFields(boolean signingUp) {
+    private Map<String, String> check(Predicate<String> mailable) {
         var fields = new LinkedHashMap<String, String>();
         if (email.isEmpty()) {
             fields.put("email", "missing");
         } else if (email.codePointCount(0, email.length()) > 254) {
             fields.put("email", "too_long");
-        } else if (!EMAIL.matcher(email).matches() || signingUp && !MailSettings.isOneAddress(email)) {
+        } else if (!EMAIL.matcher(email).matches() || mailable != null && !mailable.test(email)) {
             fields.put("email", "not_valid");
         }
         if (password.isEmpty()) {

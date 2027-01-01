@@ -10,7 +10,7 @@ import org.springframework.core.env.Environment;
  * The site's own address, which links in mails start with (PLAN.md decision 47). Never taken from a request: its
  * Host header can be forged.
  */
-record SiteSettings(String url) {
+record SiteSettings(String url) implements SiteAddress {
     private static final List<String> THIS_COMPUTER = List.of("localhost", "127.0.0.1", "[::1]");
 
     static SiteSettings from(Environment environment) {

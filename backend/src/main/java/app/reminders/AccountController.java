@@ -2,6 +2,7 @@ package app.reminders;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.function.Predicate;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.session.web.http.CookieSerializer;
@@ -18,9 +19,9 @@ class AccountController {
 
     private static final int NEW_ACCOUNT_PASSWORD_VERSION = 0;
     record SignUpRequest(String email, String password) {
-        Credentials toInput() {
+        Credentials toInput(Predicate<String> mailable) {
             var credentials = new Credentials(email, password);
-            var fields = credentials.invalidSignUpFields();
+            var fields = credentials.invalidSignUpFields(mailable);
             if (!fields.isEmpty()) {
                 throw ApiException.invalid(fields);
             }
@@ -36,13 +37,16 @@ class AccountController {
     record Account(String email) {}
 
     private final AccountUseCase accounts;
+    private final MailAddressRule mailAddresses;
     private final SignIn signIn;
     private final CookieSerializer cookies;
 
-    AccountController(AccountUseCase accounts, SignIn signIn, CookieSerializer cookies) {
+    AccountController(AccountUseCase accounts, SignIn signIn, CookieSerializer cookies,
+            MailAddressRule mailAddresses) {
         this.accounts = accounts;
         this.signIn = signIn;
         this.cookies = cookies;
+        this.mailAddresses = mailAddresses;
     }
 
     @GetMapping("/api/account")
@@ -58,7 +62,7 @@ class AccountController {
     @PostMapping("/api/account")
     @ResponseStatus(HttpStatus.CREATED)
     Account create(@RequestBody SignUpRequest body, HttpServletRequest request, HttpServletResponse response) {
-        Credentials credentials = body.toInput();
+        Credentials credentials = body.toInput(mailAddresses::accepts);
         signIn.signIn(accounts.signUp(credentials), NEW_ACCOUNT_PASSWORD_VERSION, request, response);
         return new Account(credentials.email());
     }

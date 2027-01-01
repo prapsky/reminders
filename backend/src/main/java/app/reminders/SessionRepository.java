@@ -1,28 +1,10 @@
 package app.reminders;
 
 import java.util.Optional;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
 
-/** The sessions table. Named apart from Spring Session's own bean {@code sessionRepository}. */
-@Repository("sessionTableRepository")
-class SessionRepository {
-    private final JdbcClient db;
-
-    SessionRepository(JdbcClient db) {
-        this.db = db;
-    }
-
-    private JdbcClient.StatementSpec prepare(Query query) {
-        return db.sql(query.sql()).params(query.params());
-    }
-
+interface SessionRepository {
     /** Until the transaction ends the session cannot be deleted. Empty = no such session. */
-    Optional<String> hold(String sessionId) {
-        return prepare(new HoldSessionQuery(sessionId).build()).query(String.class).optional();
-    }
+    Optional<String> hold(String sessionId);
 
-    void deleteOfUser(long userId) {
-        prepare(new DeleteUserSessionsQuery(userId).build()).update();
-    }
+    void deleteOfUser(long userId);
 }

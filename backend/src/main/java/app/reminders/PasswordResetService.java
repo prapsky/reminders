@@ -39,7 +39,7 @@ class PasswordResetService implements PasswordResetUseCase {
     private final TransactionTemplate transaction;
     private final MailQueue queue;
     private final MailGateway mailer;
-    private final SiteSettings site;
+    private final SiteAddress site;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
@@ -54,7 +54,7 @@ class PasswordResetService implements PasswordResetUseCase {
             TransactionTemplate transaction,
             MailQueue queue,
             MailGateway mailer,
-            SiteSettings site,
+            SiteAddress site,
             Clock clock) {
         this.users = users;
         this.sessions = sessions;

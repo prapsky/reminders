@@ -19,7 +19,8 @@ import java.util.stream.Stream;
 import org.springframework.core.env.Environment;
 
 /** A host entry is {@code name} or {@code *.name}, with {@code :port} only for an endpoint on that port. */
-record PushSettings(String publicKey, String privateKey, String subject, List<String> allowedHosts) {
+record PushSettings(String publicKey, String privateKey, String subject, List<String> allowedHosts)
+        implements PushConfiguration {
     private static final Pattern SUBJECT = Pattern.compile("mailto:[^\\s@]+@[^\\s@]+\\.[^\\s@]+|https://[^\\s/]+\\S*");
     private static final Pattern HOST =
             Pattern.compile("(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)*(:[1-9][0-9]{0,4})?");
@@ -61,7 +62,8 @@ record PushSettings(String publicKey, String privateKey, String subject, List<St
         return "REMINDERS_PUSH_" + name.toUpperCase(Locale.ROOT).replace('-', '_');
     }
 
-    boolean allows(String address) {
+    @Override
+    public boolean allows(String address) {
         var parts = ENDPOINT.matcher(address);
         if (!parts.matches()) {
             return false;
@@ -88,13 +90,14 @@ record PushSettings(String publicKey, String privateKey, String subject, List<St
         });
     }
 
-    /** An entry naming host and port is a push service of our own, such as a fake on this computer. */
-    boolean isOwnService(URI address) {
+    @Override
+    public boolean isOwnService(URI address) {
         int port = address.getPort() < 0 ? 443 : address.getPort();
         return allowedHosts.contains(address.getHost().toLowerCase(Locale.ROOT) + ":" + port);
     }
 
-    PrivateKey signingKey() throws GeneralSecurityException {
+    @Override
+    public PrivateKey signingKey() throws GeneralSecurityException {
         return signingKey(new BigInteger(1, P256.decode(privateKey, 32)));
     }
 
