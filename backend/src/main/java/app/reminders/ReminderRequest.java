@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -50,12 +49,13 @@ record ReminderRequest(String title, String description, String date, String tim
 
         Instant dueAt = null;
         if (day != null && minute != null && zone != null) {
-            // a time skipped by a clock change moves later, a repeated one means the first (PLAN.md decision 13)
-            dueAt = day.atTime(minute).atZone(zone).toInstant();
-            if (!dueAt.isAfter(now)) {
-                fields.put("date", "in_past");
-            } else if (dueAt.atOffset(ZoneOffset.UTC).getYear() > 9999) {
-                fields.put("date", "not_valid"); // the contract writes a year with four digits
+            var due = DueMoment.of(day, minute, zone, now);
+            dueAt = due.at();
+            if (due.problem() != null) {
+                fields.put("date", switch (due.problem()) {
+                    case IN_PAST -> "in_past";
+                    case AFTER_YEAR_9999 -> "not_valid";
+                });
             }
         }
         return new ReminderInput(cleanTitle, cleanDescription.isEmpty() ? null : cleanDescription, dueAt);
