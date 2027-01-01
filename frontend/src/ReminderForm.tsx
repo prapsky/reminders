@@ -36,9 +36,14 @@ function failureMessage({ code, fields }: ApiError) {
 // The phone's time zone, as it is now.
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
+type Filled = Pick<ReminderInput, 'title' | 'description' | 'date' | 'time'> & {
+  /** What is sent while `date` and `time` stay as filled in. */
+  untouched: Pick<ReminderInput, 'date' | 'time' | 'timeZone'>
+}
+
 type FormProps = {
-  /** What the fields are filled with, and the zone `date` and `time` are shown in. */
-  initial?: ReminderInput
+  /** What the fields are filled with. */
+  initial?: Filled
   onSave: (input: ReminderInput, stillOpen: () => boolean) => Promise<void>
 }
 
@@ -55,11 +60,11 @@ function ReminderForm({ initial, onSave }: FormProps) {
       {
         title: text('title'),
         description: text('description'),
-        date,
-        time,
-        // Untouched, they stay the same moment in the zone they were filled in with. Typed anew, they
-        // mean the zone of now: the phone may have moved since the form opened.
-        timeZone: filled && date === filled.date && time === filled.time ? filled.timeZone : zone(),
+        // Untouched, they stay the same moment. Typed anew, they mean the zone of now: the phone may
+        // have moved since the form opened.
+        ...(filled && date === filled.date && time === filled.time
+          ? filled.untouched
+          : { date, time, timeZone: zone() }),
       },
       () => !!form.current,
     )
@@ -112,8 +117,6 @@ export function NewReminder() {
 }
 
 // The moment as the date and time inputs take it, in the phone's time zone, whatever its language.
-// shortcut: a time that occurs twice is read by the server as the first one (decision 13), so an unchanged
-// reminder at the second one moves an hour. Only a zone change leads there; a fix needs an offset in the contract.
 function inputsOf({ title, description, dueAt }: Reminder) {
   const due = new Date(dueAt)
   const two = (n: number) => String(n).padStart(2, '0')
@@ -122,7 +125,8 @@ function inputsOf({ title, description, dueAt }: Reminder) {
     description: description ?? '',
     date: `${due.getFullYear()}-${two(due.getMonth() + 1)}-${two(due.getDate())}`,
     time: `${two(due.getHours())}:${two(due.getMinutes())}`,
-    timeZone: zone(),
+    // In UTC, where no time occurs twice: a local time in a repeated hour is read as the first one.
+    untouched: { date: due.toISOString().slice(0, 10), time: due.toISOString().slice(11, 16), timeZone: 'UTC' },
   }
 }
 

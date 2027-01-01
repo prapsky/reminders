@@ -96,7 +96,7 @@ test('a reminder without a description opens with an empty one', async () => {
   expect(input('Description (optional)').value).toBe('')
 })
 
-test('a change that leaves date and time alone keeps the zone the form was filled in with', async () => {
+test('a change that leaves date and time alone keeps the moment, sent in UTC', async () => {
   const fetch = server()
   const user = await open()
   await user.clear(input('Title'))
@@ -112,9 +112,22 @@ test('a change that leaves date and time alone keeps the zone the form was fille
     title: 'Pay bills',
     description: 'Transfer to owner',
     date: '2027-01-11',
-    time: '09:00',
-    timeZone: 'Asia/Jakarta',
+    time: '02:00',
+    timeZone: 'UTC',
   })
+})
+
+// On 31 October 2027 Berlin's clocks go back, so 02:30 happens at 00:30 UTC and again at 01:30 UTC.
+test.each(['00:30', '01:30'])('the title of a reminder at %s UTC, in a repeated hour, changes without moving it', async (utc) => {
+  vi.stubEnv('TZ', 'Europe/Berlin')
+  const fetch = server({ one: () => reply(200, { ...payRent, dueAt: `2027-10-31T${utc}:00Z` }) })
+  const user = await open()
+  expect([input('Date').value, input('Time').value]).toEqual(['2027-10-31', '02:30'])
+  await user.type(input('Title'), ' now')
+  await user.click(save())
+
+  const [[, init]] = calls(fetch, 'PUT') as [[string, RequestInit]]
+  expect(JSON.parse(String(init.body))).toMatchObject({ date: '2027-10-31', time: utc, timeZone: 'UTC' })
 })
 
 test.each([
