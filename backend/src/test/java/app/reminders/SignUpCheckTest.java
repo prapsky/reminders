@@ -111,6 +111,32 @@ class SignUpCheckTest {
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    /** Sign-up refuses it now; whoever already has it keeps the account. */
+    @Test
+    void anOlderAccountWithAnAddressTheMailerRefusesCanStillSignInAndDeleteItself() throws Exception {
+        db.sql("INSERT INTO users (email, password_hash) VALUES ('a..b@example.com', :hash)")
+                .param("hash", new BCryptPasswordEncoder(4).encode("abcd1234"))
+                .update();
+
+        var signedIn = signIn("a..b@example.com", "abcd1234");
+        String session = signedIn.headers().allValues("set-cookie").stream()
+                .filter(c -> c.startsWith("SESSION="))
+                .findFirst()
+                .orElseThrow()
+                .split(";")[0];
+        var deleted = client.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/account"))
+                        .header("Cookie", "XSRF-TOKEN=" + TOKEN + "; " + session)
+                        .header("X-XSRF-TOKEN", TOKEN)
+                        .DELETE()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(signedIn.statusCode()).isEqualTo(200);
+        assertThat(deleted.statusCode()).isEqualTo(204);
+        assertThat(accounts()).isZero();
+    }
+
     @Test
     void aRefusedSecondSignUpLeavesTheFirstPassword() throws Exception {
         signUp("dewi@example.com", "abcd1234");

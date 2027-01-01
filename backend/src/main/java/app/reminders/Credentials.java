@@ -18,12 +18,21 @@ record Credentials(String email, String password) {
 
     /** Field to field code, for every invalid field. */
     Map<String, String> invalidFields() {
+        return invalidFields(false);
+    }
+
+    /** As above, and the address must be one the mailer takes. Signing in does not ask: older accounts stay. */
+    Map<String, String> invalidSignUpFields() {
+        return invalidFields(true);
+    }
+
+    private Map<String, String> invalidFields(boolean signingUp) {
         var fields = new LinkedHashMap<String, String>();
         if (email.isEmpty()) {
             fields.put("email", "missing");
         } else if (email.codePointCount(0, email.length()) > 254) {
             fields.put("email", "too_long");
-        } else if (!EMAIL.matcher(email).matches()) {
+        } else if (!EMAIL.matcher(email).matches() || signingUp && !MailSettings.isOneAddress(email)) {
             fields.put("email", "not_valid");
         }
         if (password.isEmpty()) {

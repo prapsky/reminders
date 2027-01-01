@@ -20,7 +20,7 @@ class AccountController {
         /** @throws ApiException naming every invalid field */
         Credentials toInput() {
             var credentials = new Credentials(email, password);
-            var fields = credentials.invalidFields();
+            var fields = credentials.invalidSignUpFields();
             if (!fields.isEmpty()) {
                 throw ApiException.invalid(fields);
             }

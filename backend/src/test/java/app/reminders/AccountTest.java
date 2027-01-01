@@ -124,6 +124,17 @@ class AccountTest {
                 arguments(json("dewi@example", "abcd1234"), "\"email\":\"not_valid\""),
                 arguments(json("de wi@example.com", "abcd1234"), "\"email\":\"not_valid\""),
                 arguments(json("dewi\\u0000@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                // shaped like an address, but the mailer would not send to it
+                arguments(json("a..b@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json("dot.@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json(".dot@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json("john,doe@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json("john(1)@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json("john<doe>@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json("john:doe@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json("\\\"q@example.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json("john@example,org.com", "abcd1234"), "\"email\":\"not_valid\""),
+                arguments(json("a..b@example.com", "abc"), "\"email\":\"not_valid\",\"password\":\"too_short\""),
                 arguments(json(long255, "abcd1234"), "\"email\":\"too_long\""),
                 arguments("{\"email\":\"dewi@example.com\"}", "\"password\":\"missing\""),
                 arguments(json("dewi@example.com", ""), "\"password\":\"missing\""),
@@ -155,7 +166,10 @@ class AccountTest {
                 arguments("a".repeat(242) + "@example.com", "abcd1234"), // 254 characters
                 arguments("dewi@example.com", "a".repeat(72)),
                 arguments("dewi@example.com", "é".repeat(36)), // 72 bytes
-                arguments("dewi@example.com", "\uD83D\uDD11".repeat(8)));
+                arguments("dewi@example.com", "\uD83D\uDD11".repeat(8)),
+                arguments("o'brien+x@example.com", "abcd1234"),
+                arguments("josé@example.com", "abcd1234"),
+                arguments("user@bücher.example", "abcd1234"));
     }
 
     @ParameterizedTest
