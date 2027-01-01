@@ -212,7 +212,7 @@ export function ReminderList() {
               disabled={busy}
               onClick={() => showMore(reminders)}
             >
-              {busy ? 'Loading...' : 'Show more'}
+              {busy ? 'Loading…' : 'Show more'}
             </button>
           )}
         </>

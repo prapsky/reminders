@@ -78,6 +78,7 @@ test('at start the app asks who is signed in; a visitor can go to sign-up and ba
   expect(screen.getByRole('status').textContent).toContain('Loading')
   expect(await heading('Sign in')).toBeTruthy()
   expect(fetch).toHaveBeenCalledWith('/api/account', expect.anything())
+  expect(screen.getByRole('status').textContent).toBe('')
 
   await user.click(screen.getByRole('link', { name: 'Create an account' }))
   expect(window.location.pathname).toBe('/sign-up')
@@ -347,6 +348,7 @@ test('sign-in: a server error is told, and the button is disabled while a reques
   expect(signInButton().disabled).toBe(false)
 })
 
+const ended = 'Your session has ended, so sign in again.'
 const signedInServer = (del?: () => Response | Promise<Response>) => server(undefined, () => account(), del)
 const signOutButton = () => screen.findByRole('button', { name: 'Sign out' }) as Promise<HTMLButtonElement>
 
@@ -361,6 +363,7 @@ test('a signed-in user signs out and lands on /sign-in; back does not return', a
   expect(window.location.pathname).toBe('/sign-in')
   const sent = fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')
   expect(sent.map(([path]) => path)).toEqual(['/api/session'])
+  expect(screen.queryByText(ended)).toBeNull()
 
   act(() => {
     window.history.pushState(null, '', '/')
@@ -404,9 +407,11 @@ test('sign-out when the session has already ended: the user lands on /sign-in', 
   await user.click(await signOutButton())
 
   expect(await heading('Sign in')).toBeTruthy()
+  // Signing out was the wish: nothing to explain.
+  expect(screen.queryByText(ended)).toBeNull()
 })
 
-test('any later signed_out answer brings the user to /sign-in', async () => {
+test('any later signed_out answer brings the user to /sign-in, which says why', async () => {
   signedInServer().mockImplementation(async (path) => (path === '/api/account' ? account() : signedOut()))
   window.history.replaceState(null, '', '/reminders/new')
   render(<App />)
@@ -417,4 +422,24 @@ test('any later signed_out answer brings the user to /sign-in', async () => {
 
   expect(await heading('Sign in')).toBeTruthy()
   expect(window.location.pathname).toBe('/sign-in')
+  // In the region that stays mounted, so that a screen reader hears it.
+  expect(screen.getByRole('status').textContent).toBe(ended)
+
+  // A later answer of the same kind changes nothing; leaving the page ends it.
+  await act(() => expect(api('/api/reminders')).rejects.toMatchObject({ code: 'signed_out' }))
+  expect(screen.getByRole('status').textContent).toBe(ended)
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('link', { name: 'Create an account' }))
+  await user.click(screen.getByRole('link', { name: 'Sign in' }))
+  expect(screen.queryByText(ended)).toBeNull()
+})
+
+test('an unknown address says so, with a way to the start page', async () => {
+  signedInServer()
+  window.history.replaceState(null, '', '/nowhere')
+  render(<App />)
+
+  expect(await heading('Page not found')).toBeTruthy()
+  expect(document.title).toBe('Page not found - Reminders')
+  expect(screen.getByRole('link', { name: 'Go to the start page' }).getAttribute('href')).toBe('/')
 })

@@ -12,8 +12,8 @@ import { ForgotPassword, ResetPassword } from './PasswordReset'
 // Every other page needs an account.
 const openPages = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
 
-// `null` is a signed-out visitor.
-type Session = { state: 'loading' } | { state: 'error' } | { state: 'ready'; account: Account | null }
+// `null` is a signed-out visitor. `ended`: signed out by the server while a page was open.
+type Session = { state: 'loading' } | { state: 'error' } | { state: 'ready'; account: Account | null; ended?: boolean }
 
 export function App() {
   const [session, setSession] = useState<Session>({ state: 'loading' })
@@ -32,7 +32,11 @@ export function App() {
 
   // Any request may find that the session has ended: signed out, signed out elsewhere, or expired.
   useEffect(() => {
-    const ended = () => setSession({ state: 'ready', account: null })
+    const ended = () =>
+      setSession((s) =>
+        // A visitor stays as they are; at the first answer there was no session to end.
+        s.state === 'ready' && !s.account ? s : { state: 'ready', account: null, ended: s.state === 'ready' },
+      )
     window.addEventListener(SIGNED_OUT, ended)
     return () => window.removeEventListener(SIGNED_OUT, ended)
   }, [])
@@ -118,9 +122,10 @@ export function App() {
         // The key: another reminder's address starts afresh.
         page = <EditReminder key={path} id={path.slice('/reminders/'.length)} />
       } else {
+        title = 'Page not found'
         page = (
           <p>
-            This page is not ready yet. <Link to="/">Go to the start page</Link>
+            <Link to="/">Go to the start page</Link>
           </p>
         )
       }
@@ -133,7 +138,10 @@ export function App() {
   // A new page: move focus to its heading, so that screen readers announce it.
   useEffect(() => {
     if (shown.current !== path) heading.current?.focus()
-    if (shown.current === '/sign-in' && path !== '/sign-in') setPasswordSet(false)
+    if (shown.current === '/sign-in' && path !== '/sign-in') {
+      setPasswordSet(false)
+      setSession((s) => (s.state === 'ready' && s.ended ? { ...s, ended: false } : s))
+    }
     shown.current = path
   }, [path])
 
@@ -148,6 +156,11 @@ export function App() {
           <div className="card">
             <p className="visually-hidden">Loading</p>
             <div className="skeleton" />
+          </div>
+        )}
+        {path === '/sign-in' && session.state === 'ready' && session.ended && (
+          <div className="card">
+            <p>Your session has ended, so sign in again.</p>
           </div>
         )}
         {path === '/sign-in' && passwordSet && (

@@ -33,24 +33,33 @@ function failureMessage({ code, fields }: ApiError) {
   return 'We could not save your reminder. Check your connection and try again.'
 }
 
+// The phone's time zone, as it is now.
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
 type FormProps = {
-  initial?: Omit<ReminderInput, 'timeZone'>
+  /** What the fields are filled with, and the zone `date` and `time` are shown in. */
+  initial?: ReminderInput
   onSave: (input: ReminderInput, stillOpen: () => boolean) => Promise<void>
 }
 
 /** The fields of a reminder. `onSave` sends them and leaves the page; what it throws is shown here. */
 function ReminderForm({ initial, onSave }: FormProps) {
+  // As at opening: a later render would take the zone of now, which the fields are not in.
+  const [filled] = useState(initial)
   const { form, busy, failure, submit } = useSubmit((data) => {
     const text = (name: string) => String(data.get(name))
+    const date = text('date')
+    // Some browsers add seconds; the contract takes HH:mm.
+    const time = text('time').slice(0, 5)
     return onSave(
       {
         title: text('title'),
         description: text('description'),
-        date: text('date'),
-        // Some browsers add seconds; the contract takes HH:mm.
-        time: text('time').slice(0, 5),
-        // Read now: the phone may have moved since the form opened.
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        date,
+        time,
+        // Untouched, they stay the same moment in the zone they were filled in with. Typed anew, they
+        // mean the zone of now: the phone may have moved since the form opened.
+        timeZone: filled && date === filled.date && time === filled.time ? filled.timeZone : zone(),
       },
       () => !!form.current,
     )
@@ -63,16 +72,16 @@ function ReminderForm({ initial, onSave }: FormProps) {
     // The server checks the fields and names every wrong one, so no browser bubbles.
     // No `maxLength`: it counts differently from the server and cuts pasted text silently.
     <form ref={form} className="card" noValidate onSubmit={submit}>
-      <Field label="Title" name="title" required autoComplete="off" defaultValue={initial?.title} error={error('title')} />
+      <Field label="Title" name="title" required autoComplete="off" defaultValue={filled?.title} error={error('title')} />
       <Field
         label="Description (optional)"
         name="description"
         multiline
-        defaultValue={initial?.description}
+        defaultValue={filled?.description}
         error={error('description')}
       />
-      <Field label="Date" name="date" type="date" required defaultValue={initial?.date} error={error('date')} />
-      <Field label="Time" name="time" type="time" required defaultValue={initial?.time} error={error('time')} />
+      <Field label="Date" name="date" type="date" required defaultValue={filled?.date} error={error('date')} />
+      <Field label="Time" name="time" type="time" required defaultValue={filled?.time} error={error('time')} />
       {otherFailure && (
         <p className="error" role="alert">
           {failureMessage(failure)}
@@ -89,10 +98,12 @@ function ReminderForm({ initial, onSave }: FormProps) {
 }
 
 export function NewReminder() {
+  // One for each opened form: a second try after a lost reply then stores no second reminder.
+  const [requestId] = useState(() => crypto.randomUUID())
   return (
     <ReminderForm
       onSave={async (input, stillOpen) => {
-        await api('/api/reminders', { method: 'POST', body: input })
+        await api('/api/reminders', { method: 'POST', body: { ...input, requestId } })
         // Someone who has left the form meanwhile is not pulled away from where they are.
         if (stillOpen()) navigate('/', { replace: true })
       }}
@@ -111,6 +122,7 @@ function inputsOf({ title, description, dueAt }: Reminder) {
     description: description ?? '',
     date: `${due.getFullYear()}-${two(due.getMonth() + 1)}-${two(due.getDate())}`,
     time: `${two(due.getHours())}:${two(due.getMinutes())}`,
+    timeZone: zone(),
   }
 }
 

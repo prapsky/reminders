@@ -70,6 +70,7 @@ test.each(['dewi@example.test', 'nobody@example.test'])(
     await user.type(input('Email'), `${email}{Enter}`)
 
     const message = await screen.findByText(sent)
+    expect(screen.getByText('No email after a few minutes? Check your spam folder, or ask again in an hour.')).toBeTruthy()
     expect(document.activeElement).toBe(message.parentElement)
     expect(screen.queryByLabelText('Email')).toBeNull()
     expect(screen.getByRole('link', { name: 'Back to sign in' }).getAttribute('href')).toBe('/sign-in')
@@ -82,7 +83,7 @@ test('a malformed address is named at the field, as at sign-up', async () => {
   const user = await openForgot()
   await user.type(input('Email'), 'dewi{Enter}')
 
-  expect(await screen.findByText('Enter a valid email address, like name@example.com.')).toBeTruthy()
+  expect(await screen.findByText('Enter a valid email address, like a@example.com.')).toBeTruthy()
   expect(document.activeElement).toBe(input('Email'))
   expect(screen.queryByText(sent)).toBeNull()
 })

@@ -138,7 +138,7 @@ test.each([
   ['the server fails', refused(500, 'server_error')],
   ['the CSRF cookie is stale', refused(403, 'forbidden')],
   ['there is no connection', () => Promise.reject(new TypeError('offline'))],
-])('when %s the reminder stays, this is said at its row, and it can be tried again', async (name, fail) => {
+])('when %s the row stays, this is said at it, and it can be tried again', async (name, fail) => {
   let answer: () => Response | Promise<Response> = fail
   const fetch = server([payRent, dentist], () => answer())
   const user = await open()
@@ -147,7 +147,9 @@ test.each([
   await remove(user, 'Pay rent')
 
   expect(titles()).toEqual(['Pay rent', 'Dentist'])
-  expect(within(row('Pay rent')).getByRole('alert').textContent).toContain('We could not delete this reminder.')
+  expect(within(row('Pay rent')).getByRole('alert').textContent).toBe(
+    'We could not confirm that this reminder was deleted. Please try again.',
+  )
   expect(document.activeElement).toBe(rowDelete('Pay rent'))
   // A new CSRF cookie is fetched only when the old one was refused.
   expect(accountCalls() - before).toBe(name.includes('CSRF') ? 1 : 0)

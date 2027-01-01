@@ -75,6 +75,7 @@ test('a reminder with all fields is sent with the phone’s time zone, and then 
   expect(await screen.findByRole('heading', { level: 2, name: 'Pay rent' })).toBeTruthy()
   expect(window.location.pathname).toBe('/')
   expect(sent(fetch)).toEqual({
+    requestId: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),
     title: 'Pay rent',
     description: 'Transfer to owner\nBefore noon',
     date: '2027-01-11',
@@ -234,4 +235,26 @@ test('a title that looks like code is shown as plain text, also after the site i
   render(<App />)
   expect((await screen.findByRole('heading', { level: 2 })).textContent).toBe('<b>Rent</b> 🏠')
   expect(document.querySelector('li b')).toBeNull()
+})
+
+test('one requestId for as long as the form is open, and another for the next form', async () => {
+  let answer = () => reply(500, { error: 'server_error', fields: {} })
+  const fetch = server(() => answer())
+  const user = await open()
+  await fill(user)
+  await user.click(save())
+  await screen.findByRole('alert')
+  answer = () => reply(201, { id: 1, title: 'Pay rent', description: null, dueAt: '2027-01-11T02:00:00Z' })
+  await user.click(save())
+
+  await user.click(await screen.findByRole('link', { name: 'New reminder' }))
+  await screen.findByLabelText('Title')
+  await fill(user)
+  await user.click(save())
+  await screen.findByRole('heading', { level: 1, name: 'Reminders' })
+
+  const ids = posts(fetch).map(([, init]) => (JSON.parse(String(init!.body)) as { requestId: string }).requestId)
+  expect(ids).toHaveLength(3)
+  expect(ids[1]).toBe(ids[0])
+  expect(ids[2]).not.toBe(ids[0])
 })

@@ -57,7 +57,7 @@ export function DeleteReminder({ id, title, when, onDeleted }: Props) {
       )}
       {step === 'failed' && (
         <p className="error" role="alert">
-          We could not delete this reminder. It is still here. Please try again.
+          We could not confirm that this reminder was deleted. Please try again.
         </p>
       )}
     </>

@@ -11,7 +11,7 @@ type Reminder = ReturnType<typeof reminder>
 const pageOf = (all: Reminder[], offset = 0) =>
   reply(200, { data: all.slice(offset, offset + 100), meta: { total: all.length, limit: 100, offset } })
 
-function server(list: (offset: number) => Response) {
+function server(list: (offset: number) => Response | Promise<Response>) {
   const fetch = vi.fn<typeof globalThis.fetch>(async (path) => {
     const url = new URL(String(path), 'http://localhost')
     if (url.pathname === '/api/account') return reply(200, { email: 'dewi@example.test' })
@@ -157,6 +157,17 @@ test.each([
   await user.click(more())
   expect(new Set(titles()).size).toBe(titles().length)
   for (const { title } of all.filter((r) => r.id !== 999)) expect(titles()).toContain(title)
+})
+
+test('while more loads, the button says so and cannot be used', async () => {
+  const all = many(101)
+  server((offset) => (offset ? new Promise<Response>(() => {}) : pageOf(all, offset)))
+  const user = userEvent.setup()
+  await open()
+
+  const button = more()
+  await user.click(button)
+  expect([button.textContent, button.disabled]).toEqual(['Loading…', true])
 })
 
 test('when loading more fails, the rows stay and the user can try again', async () => {

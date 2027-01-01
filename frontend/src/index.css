@@ -295,11 +295,12 @@ p + .cancel {
   cursor: progress;
 }
 
-.button:hover:enabled {
+/* Not `:enabled`, which never matches a link that looks like a button. */
+.button:hover:not(:disabled) {
   filter: brightness(0.92);
 }
 
-.button:active:enabled {
+.button:active:not(:disabled) {
   transform: translateY(-1px);
 }
 

@@ -71,6 +71,7 @@ test('Delete account asks first; after confirming the user is at sign-in and Bac
   expect(window.location.pathname).toBe('/sign-in')
   expect(screen.queryByText('Pay rent')).toBeNull()
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('')
   expect(deletes(fetch).map(([path, init]) => [path, new Headers(init?.headers).get('X-XSRF-TOKEN')])).toEqual([
     ['/api/account', 'test-token'],
   ])
@@ -86,14 +87,15 @@ test('Delete account asks first; after confirming the user is at sign-in and Bac
 })
 
 test.each([
-  ['the session ended meanwhile', refused(401, 'signed_out')],
+  ['the session ended meanwhile', refused(401, 'signed_out'), 'Your session has ended, so sign in again.'],
   [
     'the account was deleted but the reply was lost',
     (() => {
       throw new TypeError('Failed to fetch')
     }) as () => Response,
+    '',
   ],
-])('when %s, the user ends at sign-in', async (_, answer) => {
+])('when %s, the user ends at sign-in', async (_, answer, said) => {
   let gone = false
   const fetch = server(() => {
     gone = true
@@ -109,6 +111,7 @@ test.each([
 
   expect(await signInHeading()).toBeTruthy()
   expect(screen.queryByText('Pay rent')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe(said)
 })
 
 test.each([

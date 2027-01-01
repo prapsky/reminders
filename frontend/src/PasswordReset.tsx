@@ -37,6 +37,7 @@ export function ForgotPassword({ signedIn }: { signedIn: boolean }) {
             If that email address has an account, we have sent it a link to set a new password. The link works once, for
             1 hour.
           </p>
+          <p>No email after a few minutes? Check your spam folder, or ask again in an hour.</p>
         </Outcome>
       ) : (
         <form ref={form} className="card" noValidate onSubmit={submit}>

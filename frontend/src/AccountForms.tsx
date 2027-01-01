@@ -9,7 +9,7 @@ export type Account = { email: string }
 export const messages: Record<'email' | 'password', Partial<Record<FieldCode, string>>> = {
   email: {
     missing: 'Enter your email address.',
-    not_valid: 'Enter a valid email address, like name@example.com.',
+    not_valid: 'Enter a valid email address, like a@example.com.',
     too_long: 'Use a shorter email address, up to 254 characters.',
   },
   password: {
@@ -134,7 +134,9 @@ export function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
       await api('/api/session', { method: 'DELETE' })
       onSignedOut()
     } catch (error) {
-      // A stale CSRF cookie: this sets a new one. `signed_out` needs nothing here: App handles it.
+      // Signed out already: that is what was wished for, so nothing is explained at sign-in.
+      if ((error as ApiError).code === 'signed_out') return onSignedOut()
+      // A stale CSRF cookie: this sets a new one.
       if ((error as ApiError).code === 'forbidden') await api('/api/account').catch(() => {})
       setFailed(true)
       setBusy(false)

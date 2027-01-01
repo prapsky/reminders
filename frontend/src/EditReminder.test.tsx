@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
@@ -96,7 +96,7 @@ test('a reminder without a description opens with an empty one', async () => {
   expect(input('Description (optional)').value).toBe('')
 })
 
-test('Save sends all fields with the phone’s zone at that moment, and the list shows the new values', async () => {
+test('a change that leaves date and time alone keeps the zone the form was filled in with', async () => {
   const fetch = server()
   const user = await open()
   await user.clear(input('Title'))
@@ -113,8 +113,22 @@ test('Save sends all fields with the phone’s zone at that moment, and the list
     description: 'Transfer to owner',
     date: '2027-01-11',
     time: '09:00',
-    timeZone: 'Asia/Tokyo',
+    timeZone: 'Asia/Jakarta',
   })
+})
+
+test.each([
+  ['Date', '2027-01-12', { date: '2027-01-12', time: '09:00' }],
+  ['Time', '10:30', { date: '2027-01-11', time: '10:30' }],
+])('a changed %s is sent with the phone’s zone at saving', async (label, value, sent) => {
+  const fetch = server()
+  const user = await open()
+  vi.stubEnv('TZ', 'Asia/Tokyo') // the phone moved while the form was open
+  fireEvent.change(input(label), { target: { value } })
+  await user.click(save())
+
+  const [[, init]] = calls(fetch, 'PUT') as [[string, RequestInit]]
+  expect(JSON.parse(String(init.body))).toMatchObject({ ...sent, timeZone: 'Asia/Tokyo' })
 })
 
 test('Cancel changes nothing', async () => {
