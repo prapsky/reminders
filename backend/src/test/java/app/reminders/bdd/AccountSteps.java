@@ -105,11 +105,29 @@ public class AccountSteps {
 
     @Given("{word} has signed out")
     public void hasSignedOut(String name) {
+        phones.connect(); // subscribed before the sign-out, or "no notification" afterwards would prove nothing
         var site = phones.of(name);
         site.navigate("/");
         signOutButton(site).click();
         Phones.waitForSignInPage(site);
         assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(401);
+    }
+
+    @Given("{word} has signed out on the first phone")
+    public void hasSignedOutOnTheFirstPhone(String name) {
+        hasSignedOut(name);
+    }
+
+    /** The account is made elsewhere; on the shared phone this person only signs in, on the sign-in page. */
+    @Given("{string} has signed in on the same phone")
+    public void hasSignedInOnTheSamePhone(String name) {
+        var elsewhere = phones.newPhone(phones.zone()).newPage();
+        elsewhere.navigate("/");
+        Phones.waitForSignInPage(elsewhere);
+        createAccount(elsewhere, address(name));
+        var site = phones.latest();
+        assertThat(useTheSignInPage(site, new Attempt(address(name), PASSWORD)).status()).isEqualTo(200);
+        assertThat(signOutButton(site)).isVisible();
     }
 
     @When("{word} signs in with their email and password")

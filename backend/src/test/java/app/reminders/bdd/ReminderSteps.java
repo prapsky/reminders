@@ -535,6 +535,32 @@ public class ReminderSteps {
         changesOneField(name, "title", title, "Pay bills");
     }
 
+    @Given("{word} has changed {string} to {string}")
+    public void hasChanged(String name, String title, String due) {
+        var parts = due.split(" ");
+        var site = phones.of(name);
+        var body = Map.of("title", title, "description", "Transfer to owner", "date", parts[0], "time", parts[1],
+                "timeZone", zoneOf(site));
+        var id = idsOf(title).getFirst();
+        assertThat(AccountSteps.api(site, "PUT", "/api/reminders/" + id, body).status()).isEqualTo(200);
+    }
+
+    @When("{word} changes {string} to {string} and saves")
+    public void changesTheMoment(String name, String title, String due) {
+        var parts = due.split(" ");
+        var site = openChangeForm(name, title);
+        input(site, label("date")).fill(parts[0]);
+        input(site, label("time")).fill(parts[1]);
+        save(site);
+        assertThat(status).isEqualTo(200);
+    }
+
+    @Given("{word} has deleted {string}")
+    public void hasDeleted(String name, String title) {
+        var id = idsOf(title).getFirst();
+        assertThat(AccountSteps.api(phones.of(name), "DELETE", "/api/reminders/" + id, null).status()).isEqualTo(204);
+    }
+
     @When("{word} opens {string} to change it")
     public void opensToChange(String name, String title) {
         openChangeForm(name, title);
