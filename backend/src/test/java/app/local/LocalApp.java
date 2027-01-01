@@ -1,9 +1,9 @@
 package app.local;
 
 import app.reminders.RemindersApplication;
-import app.reminders.TestMail;
-import app.reminders.TestPostgres;
-import app.reminders.TestPushKeys;
+import app.reminders.support.TestMail;
+import app.reminders.support.TestPostgres;
+import app.reminders.support.TestPushKeys;
 import java.nio.file.Path;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 

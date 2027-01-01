@@ -3,7 +3,7 @@ package app.reminders.bdd;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.reminders.FakePushService;
+import app.reminders.support.FakePushService;
 import com.microsoft.playwright.Page;
 import io.cucumber.java.en.Then;
 import java.time.Clock;

@@ -1,6 +1,6 @@
 package app.reminders.bdd;
 
-import app.reminders.FakePushService;
+import app.reminders.support.FakePushService;
 import com.google.gson.Gson;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;

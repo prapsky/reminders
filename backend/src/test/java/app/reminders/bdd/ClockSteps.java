@@ -1,6 +1,6 @@
 package app.reminders.bdd;
 
-import app.reminders.Sender;
+import app.reminders.application.notification.Sender;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import java.time.LocalDateTime;

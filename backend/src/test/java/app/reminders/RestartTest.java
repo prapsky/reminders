@@ -2,6 +2,7 @@ package app.reminders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.reminders.support.TestPostgres;
 import java.nio.file.Path;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;

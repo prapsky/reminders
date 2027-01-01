@@ -1,8 +1,8 @@
 package app.reminders.bdd;
 
-import app.reminders.FakePushService;
-import app.reminders.TestMail;
-import app.reminders.TestPostgres;
+import app.reminders.support.FakePushService;
+import app.reminders.support.TestMail;
+import app.reminders.support.TestPostgres;
 import io.cucumber.java.Before;
 import io.cucumber.spring.CucumberContextConfiguration;
 import java.net.http.HttpClient;

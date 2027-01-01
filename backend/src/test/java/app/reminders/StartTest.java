@@ -3,6 +3,7 @@ package app.reminders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.reminders.support.TestPushKeys;
 import java.net.ConnectException;
 import java.net.Socket;
 import java.util.Map;

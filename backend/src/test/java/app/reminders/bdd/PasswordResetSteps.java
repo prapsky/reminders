@@ -3,7 +3,7 @@ package app.reminders.bdd;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.reminders.MailQueue;
+import app.reminders.application.account.MailQueue;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.AriaRole;
