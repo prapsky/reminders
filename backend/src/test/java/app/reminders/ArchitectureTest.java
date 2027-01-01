@@ -20,7 +20,7 @@ class ArchitectureTest {
             "\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])+'|//[^\\n]*|/\\*[\\s\\S]*?\\*/");
     /** An import or a name written out: its package, then the class or {@code *}. */
     private static final Pattern NAMED =
-            Pattern.compile("(?<![.\\w])((?:app|java|javax|jakarta|org|com|tools)(?:\\.[a-z]\\w*)*)\\.([A-Z]\\w*|\\*)");
+            Pattern.compile("(?<![.\\w])([a-z]\\w*(?:\\.[a-z]\\w*)*)\\.([A-Z]\\w*|\\*)");
     private static final Pattern PLAIN_JAVA =
             Pattern.compile("java\\.(?!sql\\.|net\\.(?!URI\\b|URISyntaxException\\b)).*");
     private static final Pattern APPLICATION_LIBRARIES = Pattern.compile("jakarta\\.annotation\\..*|org\\.slf4j\\..*"
@@ -92,6 +92,9 @@ class ArchitectureTest {
             domain.account     | import app.reminders.config.PushSettings;
             domain             | import org.springframework.stereotype.Service;
             domain             | import java.sql.SQLException;
+            domain             | import io.micrometer.core.instrument.MeterRegistry;
+            domain             | import lombok.Data;
+            application.account | import io.micrometer.core.instrument.MeterRegistry;
             application.account | import app.reminders.adapter.persistence.account.JdbcUserRepository;
             application.account | import app.reminders.config.SiteSettings;
             application.account | app.reminders.adapter.mail.Mailer mailer;
