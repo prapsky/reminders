@@ -33,24 +33,19 @@ function failureMessage({ code, fields }: ApiError) {
   return 'We could not save your reminder. Check your connection and try again.'
 }
 
-// The phone's time zone, as it is now.
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 type Filled = Pick<ReminderInput, 'title' | 'description' | 'date' | 'time'> & {
-  /** What is sent while `date` and `time` stay as filled in. */
-  untouched: Pick<ReminderInput, 'date' | 'time' | 'timeZone'>
+  sentWhileUntouched: Pick<ReminderInput, 'date' | 'time' | 'timeZone'>
 }
 
 type FormProps = {
-  /** What the fields are filled with. */
   initial?: Filled
   onSave: (input: ReminderInput, stillOpen: () => boolean) => Promise<void>
 }
 
-/** The fields of a reminder. `onSave` sends them and leaves the page; what it throws is shown here. */
 function ReminderForm({ initial, onSave }: FormProps) {
-  // As at opening: a later render would take the zone of now, which the fields are not in.
-  const [filled] = useState(initial)
+  const [asOpened] = useState(initial)
   const { form, busy, failure, submit } = useSubmit((data) => {
     const text = (name: string) => String(data.get(name))
     const date = text('date')
@@ -60,10 +55,8 @@ function ReminderForm({ initial, onSave }: FormProps) {
       {
         title: text('title'),
         description: text('description'),
-        // Untouched, they stay the same moment. Typed anew, they mean the zone of now: the phone may
-        // have moved since the form opened.
-        ...(filled && date === filled.date && time === filled.time
-          ? filled.untouched
+        ...(asOpened && date === asOpened.date && time === asOpened.time
+          ? asOpened.sentWhileUntouched
           : { date, time, timeZone: zone() }),
       },
       () => !!form.current,
@@ -74,19 +67,17 @@ function ReminderForm({ initial, onSave }: FormProps) {
   const otherFailure = failure && !Object.keys(messages).some((name) => failure.fields[name])
 
   return (
-    // The server checks the fields and names every wrong one, so no browser bubbles.
-    // No `maxLength`: it counts differently from the server and cuts pasted text silently.
     <form ref={form} className="card" noValidate onSubmit={submit}>
-      <Field label="Title" name="title" required autoComplete="off" defaultValue={filled?.title} error={error('title')} />
+      <Field label="Title" name="title" required autoComplete="off" defaultValue={asOpened?.title} error={error('title')} />
       <Field
         label="Description (optional)"
         name="description"
         multiline
-        defaultValue={filled?.description}
+        defaultValue={asOpened?.description}
         error={error('description')}
       />
-      <Field label="Date" name="date" type="date" required defaultValue={filled?.date} error={error('date')} />
-      <Field label="Time" name="time" type="time" required defaultValue={filled?.time} error={error('time')} />
+      <Field label="Date" name="date" type="date" required defaultValue={asOpened?.date} error={error('date')} />
+      <Field label="Time" name="time" type="time" required defaultValue={asOpened?.time} error={error('time')} />
       {otherFailure && (
         <p className="error" role="alert">
           {failureMessage(failure)}
@@ -109,14 +100,12 @@ export function NewReminder() {
     <ReminderForm
       onSave={async (input, stillOpen) => {
         await api('/api/reminders', { method: 'POST', body: { ...input, requestId } })
-        // Someone who has left the form meanwhile is not pulled away from where they are.
         if (stillOpen()) navigate('/', { replace: true })
       }}
     />
   )
 }
 
-// The moment as the date and time inputs take it, in the phone's time zone, whatever its language.
 function inputsOf({ title, description, dueAt }: Reminder) {
   const due = new Date(dueAt)
   const two = (n: number) => String(n).padStart(2, '0')
@@ -126,7 +115,7 @@ function inputsOf({ title, description, dueAt }: Reminder) {
     date: `${due.getFullYear()}-${two(due.getMonth() + 1)}-${two(due.getDate())}`,
     time: `${two(due.getHours())}:${two(due.getMinutes())}`,
     // In UTC, where no time occurs twice: a local time in a repeated hour is read as the first one.
-    untouched: { date: due.toISOString().slice(0, 10), time: due.toISOString().slice(11, 16), timeZone: 'UTC' },
+    sentWhileUntouched: { date: due.toISOString().slice(0, 10), time: due.toISOString().slice(11, 16), timeZone: 'UTC' },
   }
 }
 

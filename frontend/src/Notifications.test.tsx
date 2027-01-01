@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 
-// Fake of the endpoints as CONTRACT.md describes them.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 const done = () => new Response(null, { status: 204 })
 
@@ -26,13 +25,11 @@ function server() {
   return fetch
 }
 
-// The server's public key, and another one, as base64url.
 const KEY = 'BAECAwQ_-w'
 const OTHER_KEY = 'BAkJCQk'
 const bytes = (key: string) => Uint8Array.from(atob(key.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0)).buffer
 const keys = { p256dh: 'a-public-key', auth: 'a-secret' }
 
-/** A browser with web push, as far as the site uses it. */
 function browser(permission: NotificationPermission, { subscribedWith }: { subscribedWith?: string } = {}) {
   const make = (key: string, endpoint: string) => ({
     options: { applicationServerKey: bytes(key) },
@@ -42,7 +39,6 @@ function browser(permission: NotificationPermission, { subscribedWith }: { subsc
   let current: ReturnType<typeof make> | null = subscribedWith ? make(subscribedWith, 'https://push.example.test/old') : null
   const old = current
   const subscribe = vi.fn(async (options: { userVisibleOnly: boolean; applicationServerKey: string }) => {
-    // As a browser does: a second key is refused while the first subscription is there.
     if (current && current.options.applicationServerKey.byteLength !== bytes(options.applicationServerKey).byteLength)
       throw new DOMException('different key', 'InvalidStateError')
     return (current = make(options.applicationServerKey, 'https://push.example.test/new'))
@@ -62,11 +58,9 @@ function browser(permission: NotificationPermission, { subscribedWith }: { subsc
   return { notification, subscribe, register, old }
 }
 
-/** What the site sent to PUT /api/phone. */
 const sent = (fetch: ReturnType<typeof server>) =>
   fetch.mock.calls.filter(([path]) => path === '/api/phone').map(([, init]) => [init?.method, JSON.parse(String(init?.body))])
 const put = (endpoint = 'https://push.example.test/new') => ['PUT', { endpoint, keys }]
-/** The first PUT /api/phone fails. */
 function failOnce(fetch: ReturnType<typeof server>, failure: () => Response) {
   const answer = fetch.getMockImplementation()!
   let failed = false
@@ -235,7 +229,6 @@ test('a push service that never answers ends in a message, not in waiting for ev
   render(<App />)
   await screen.findByText(/Turning on notifications/)
 
-  // A first subscription can take 45 seconds: the site must not give up early.
   await act(() => vi.advanceTimersByTimeAsync(60_000))
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   await act(() => vi.advanceTimersByTimeAsync(30_000))

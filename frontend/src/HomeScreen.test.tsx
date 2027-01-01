@@ -5,11 +5,9 @@ import html from '../index.html?raw'
 import manifest from '../public/manifest.json'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1'
-// iPadOS calls itself a Mac; only the touch screen tells them apart.
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15'
 const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'
 
-/** What the browser says about itself. `standalone` is Apple's own: true when opened from the Home Screen. */
 function device(userAgent: string, { standalone, touch = 5 }: { standalone?: boolean; touch?: number } = {}) {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
   Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: touch })
@@ -61,7 +59,6 @@ test.each([
     'Open Reminders from its new icon, sign in, and allow notifications.',
   ])
   expect(screen.getByText(`This needs ${system} 16.4 or later. You can still save reminders here.`)).toBeTruthy()
-  // One message, not two that contradict each other.
   expect(cannot()).toBeNull()
 })
 
@@ -96,10 +93,8 @@ test('an iPhone too old for notifications, opened from the Home Screen, is told 
   expect(cannot()).toBeNull()
 })
 
-// Every file of the site's root, as data: URLs.
 const files = import.meta.glob<string>('../public/*.{png,ico}', { query: '?inline', import: 'default', eager: true })
-/** The width and height in a PNG's header. */
-function size(path: string) {
+function pngSize(path: string) {
   const data = new DataView(Uint8Array.from(atob(files[`../public${path}`].split(',')[1]), (c) => c.charCodeAt(0)).buffer)
   return `${data.getUint32(16)}x${data.getUint32(20)}`
 }
@@ -112,11 +107,11 @@ test('the Home Screen site is an app of its own that starts, after sign-in too, 
 })
 
 test('the icons are there, in the sizes they claim', () => {
-  expect(manifest.icons.map((icon) => [icon.sizes, size(icon.src)])).toEqual([
+  expect(manifest.icons.map((icon) => [icon.sizes, pngSize(icon.src)])).toEqual([
     ['192x192', '192x192'],
     ['512x512', '512x512'],
   ])
-  expect(size(linked('apple-touch-icon')!)).toBe('180x180')
+  expect(pngSize(linked('apple-touch-icon')!)).toBe('180x180')
   expect(linked('icon')).toBe('/favicon.ico')
   expect(files['../public/favicon.ico']).toBeTruthy()
 })

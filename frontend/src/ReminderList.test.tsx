@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { readFileSync } from 'node:fs'
 
-// Fake of GET /api/account and GET /api/reminders as CONTRACT.md describes them.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 const reminder = (id: number, title: string, dueAt: string) => ({ id, title, description: null, dueAt })
 type Reminder = ReturnType<typeof reminder>
@@ -22,12 +21,11 @@ function server(list: (offset: number) => Response | Promise<Response>) {
   return fetch
 }
 
-// Node reads TZ again on every change.
 beforeEach(() => {
   window.history.replaceState(null, '', '/')
   vi.stubEnv('TZ', 'Asia/Jakarta')
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  vi.setSystemTime('2027-01-11T01:00:00Z') // Monday 08:00 in Jakarta
+  vi.setSystemTime('2027-01-11T01:00:00Z')
 })
 afterEach(() => {
   cleanup()
@@ -37,7 +35,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// By element, not by role: role queries over 150 rows are very slow in jsdom.
 const rows = () => [...document.querySelectorAll('li')]
 const row = (title: string) => rows().find((li) => li.querySelector('h2')!.textContent === title)!
 const time = (title: string) => row(title).querySelector('time')!
@@ -102,7 +99,7 @@ test('a due reminder stays in the list, marked in words, from the second it is d
 test('a page that comes back to the front marks what became due while it was away', async () => {
   server(() => pageOf([payRent]))
   await open()
-  vi.setSystemTime('2027-01-11T02:05:00Z') // the clock moves, but no timer has run
+  vi.setSystemTime('2027-01-11T02:05:00Z')
   comeBack()
 
   expect(row('Pay rent').textContent).toContain('Past')
@@ -124,7 +121,6 @@ test('while the list loads this is said; if it fails, the user can try again', a
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
 })
 
-// Due one minute apart, from the next day on.
 const many = (count: number) =>
   Array.from({ length: count }, (_, i) =>
     reminder(i + 1, `Task ${i + 1}`, new Date(Date.UTC(2027, 0, 12, 0, i)).toISOString()),

@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 
-// Fake of GET /api/account, GET /api/reminders and DELETE /api/reminders/{id} as CONTRACT.md describes them.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 const refused = (status: number, error: string) => () => reply(status, { error, fields: {} })
 const reminder = (id: number, title: string, dueAt: string) => ({ id, title, description: null, dueAt })
@@ -33,7 +32,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/')
   vi.stubEnv('TZ', 'Asia/Jakarta')
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  vi.setSystemTime('2027-01-11T01:00:00Z') // Monday 08:00 in Jakarta
+  vi.setSystemTime('2027-01-11T01:00:00Z')
 })
 afterEach(() => {
   cleanup()
@@ -42,7 +41,6 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-// By element, not by role: role queries over 150 rows are very slow in jsdom.
 const rows = () => [...document.querySelectorAll('li')]
 const titles = () => rows().map((li) => li.querySelector('h2')!.textContent)
 const row = (title: string) => rows().find((li) => li.querySelector('h2')!.textContent === title)!
@@ -151,7 +149,6 @@ test.each([
     'We could not confirm that this reminder was deleted. Please try again.',
   )
   expect(document.activeElement).toBe(rowDelete('Pay rent'))
-  // A new CSRF cookie is fetched only when the old one was refused.
   expect(accountCalls() - before).toBe(name.includes('CSRF') ? 1 : 0)
 
   answer = () => new Response(null, { status: 204 })
@@ -184,7 +181,6 @@ test('when the session has ended, the user goes to sign-in', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy()
 })
 
-// Due one minute apart, from the next day on.
 const many = (count: number) =>
   Array.from({ length: count }, (_, i) =>
     reminder(i + 1, `Task ${i + 1}`, new Date(Date.UTC(2027, 0, 12, 0, i)).toISOString()),
@@ -221,7 +217,6 @@ test('a page asked for before a delete does not bring the reminder back', async 
 })
 
 test('when every shown row is deleted but more exist, Show more stays instead of the empty message', async () => {
-  // The server says there is a second one, beyond this page.
   server([payRent])
   vi.mocked(fetch).mockImplementationOnce(async () => new Response('{"email":"dewi@example.test"}'))
   vi.mocked(fetch).mockImplementationOnce(async () => reply(200, { data: [payRent], meta: { total: 2, limit: 1, offset: 0 } }))

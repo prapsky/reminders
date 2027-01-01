@@ -3,8 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 
-// Fake of the endpoints as CONTRACT.md describes them: a reset request gives 202 `{}`, a reset 204 and ends
-// every session of that account.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 const refused = (status: number, error: string, fields = {}) => () => reply(status, { error, fields })
 const accepted = () => reply(202, {})
@@ -12,7 +10,6 @@ const done = () => new Response(null, { status: 204 })
 const offline = () => Promise.reject(new TypeError('Failed to fetch'))
 type Answer = () => Response | Promise<Response>
 
-/** `session`: who is signed in on this phone; `own` is the account the link is for. */
 function server({ post = done as Answer, session = 'none' as 'none' | 'own' | 'another' } = {}) {
   let signedIn = session !== 'none'
   const fetch = vi.fn<typeof globalThis.fetch>(async (_, init) => {
@@ -167,7 +164,6 @@ test.each(['none', 'own'] as const)(
     expect(address()).toBe('/sign-in')
     expect(screen.getByRole('status').textContent).toBe(notice)
 
-    // Said once: it is gone after leaving the page.
     await user.click(screen.getByRole('link', { name: 'Create an account' }))
     await user.click(screen.getByRole('link', { name: 'Sign in' }))
     expect(screen.queryByText(notice)).toBeNull()
@@ -227,7 +223,6 @@ test('another link opened in the same tab takes the place of a dead one', async 
   render(<App />)
   await screen.findByText(incomplete)
 
-  // A change of the fragment alone does not load the page again.
   await act(async () => {
     window.location.hash = `token=${secret}`
     await new Promise((resolve) => window.addEventListener('hashchange', resolve, { once: true }))
@@ -288,7 +283,6 @@ test('while saving, the button is disabled: one request', async () => {
   await waitFor(() => expect(window.location.pathname).toBe('/sign-in'))
 })
 
-/** What a screen reader reads after the field's label. */
 const description = (field: HTMLElement) =>
   (field.getAttribute('aria-describedby') ?? '')
     .split(' ')

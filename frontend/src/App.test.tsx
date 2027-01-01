@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from './api'
 import { App } from './App'
 
-// Fake of the account endpoints as CONTRACT.md describes them.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 const signedOut = () => reply(401, { error: 'signed_out', fields: {} })
 const account = (status = 200) => reply(status, { email: 'dewi@example.test' })
@@ -18,7 +17,6 @@ function server(
   del: () => Response | Promise<Response> = done,
 ) {
   const fetch = vi.fn<typeof globalThis.fetch>(async (path, init) => {
-    // The start page asks for the list; an empty one here (ReminderList.test.tsx covers the rest).
     if (path === '/api/reminders') return reply(200, { data: [], meta: { total: 0, limit: 100, offset: 0 } })
     return init?.method === 'POST' ? post() : init?.method === 'DELETE' ? del() : get()
   })
@@ -37,7 +35,6 @@ const heading = (name: string) => screen.findByRole('heading', { level: 1, name 
 const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement
 const button = () => screen.getByRole('button', { name: /creat/i }) as HTMLButtonElement
 
-/** What a screen reader reads after the field's label. */
 const description = (field: HTMLElement) =>
   (field.getAttribute('aria-describedby') ?? '')
     .split(' ')
@@ -82,7 +79,6 @@ test('at start the app asks who is signed in; a visitor can go to sign-up and ba
 
   await user.click(screen.getByRole('link', { name: 'Create an account' }))
   expect(window.location.pathname).toBe('/sign-up')
-  // The new page is announced: focus is on its heading, and the tab is named after it.
   expect(document.activeElement).toBe(await heading('Create account'))
   expect(document.title).toBe('Create account - Reminders')
 
@@ -392,7 +388,6 @@ test.each([
   expect(window.location.pathname).toBe('/')
   expect(document.activeElement).toBe(await signOutButton())
   const gets = fetch.mock.calls.filter(([path, init]) => init?.method === 'GET' && path === '/api/account')
-  // A refused token is fetched again, so that trying again can work.
   expect(gets).toHaveLength(_name === 'a refused CSRF token' ? 2 : 1)
 
   await user.keyboard('{Enter}')
@@ -407,7 +402,6 @@ test('sign-out when the session has already ended: the user lands on /sign-in', 
   await user.click(await signOutButton())
 
   expect(await heading('Sign in')).toBeTruthy()
-  // Signing out was the wish: nothing to explain.
   expect(screen.queryByText(ended)).toBeNull()
 })
 
@@ -417,15 +411,12 @@ test('any later signed_out answer brings the user to /sign-in, which says why', 
   render(<App />)
   await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''))
 
-  // As any later page would: the caller gets the error, the app does the rest.
   await act(() => expect(api('/api/reminders')).rejects.toMatchObject({ code: 'signed_out' }))
 
   expect(await heading('Sign in')).toBeTruthy()
   expect(window.location.pathname).toBe('/sign-in')
-  // In the region that stays mounted, so that a screen reader hears it.
   expect(screen.getByRole('status').textContent).toBe(ended)
 
-  // A later answer of the same kind changes nothing; leaving the page ends it.
   await act(() => expect(api('/api/reminders')).rejects.toMatchObject({ code: 'signed_out' }))
   expect(screen.getByRole('status').textContent).toBe(ended)
   const user = userEvent.setup()
@@ -445,7 +436,6 @@ test.each([
     window.history.replaceState(null, '', path)
     render(<App />)
 
-    // The link comes with the page, once the app knows who is signed in.
     const link = await screen.findByRole('link', { name: 'Go to the start page' })
     expect(link.getAttribute('href')).toBe('/')
     expect(screen.getByRole('heading', { level: 1 }).textContent, path).toBe('Page not found')

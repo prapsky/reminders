@@ -10,8 +10,7 @@ type ReminderPage = { data: Reminder[]; meta: { total: number; limit: number; of
 // elsewhere in the meantime hide none. More needs a cursor in the contract.
 const OVERLAP = 10
 
-// The order of the server: moment, then id.
-const inOrder = (a: Reminder, b: Reminder) => Date.parse(a.dueAt) - Date.parse(b.dueAt) || a.id - b.id
+const inServerOrder = (a: Reminder, b: Reminder) => Date.parse(a.dueAt) - Date.parse(b.dueAt) || a.id - b.id
 
 // Made anew on each call, so that it follows the phone's current time zone.
 function formatDue(due: Date, now: number) {
@@ -25,7 +24,6 @@ function formatDue(due: Date, now: number) {
   }).format(due)
 }
 
-/** The time to compare with: moves on when a reminder becomes due, and when the page comes back to the front. */
 function useClock(reminders: Reminder[]) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -61,9 +59,8 @@ export function ReminderList() {
 
   function show(page: ReminderPage) {
     setReminders((shown = []) => {
-      // A reminder that is already shown takes its newest form, and is never listed twice.
       const byId = new Map([...shown, ...page.data].map((r) => [r.id, r]))
-      return [...byId.values()].filter((r) => !deleted.current.has(r.id)).sort(inOrder)
+      return [...byId.values()].filter((r) => !deleted.current.has(r.id)).sort(inServerOrder)
     })
     setHasMore(page.meta.offset + page.data.length < page.meta.total)
   }
@@ -79,7 +76,6 @@ export function ReminderList() {
     }
   }, [attempt])
 
-  // Keyboard and screen-reader users go on from the first reminder that was added.
   useEffect(() => {
     if (firstNew !== undefined) list.current?.querySelector<HTMLElement>(`[data-id="${firstNew}"]`)?.focus()
   }, [firstNew])
@@ -161,7 +157,6 @@ export function ReminderList() {
       )}
       {reminders?.length === 0 && !hasMore && (
         <div className="card">
-          {/* A bell; the text beside it says it all. */}
           <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0" />
           </svg>
@@ -184,7 +179,6 @@ export function ReminderList() {
                     {Date.parse(r.dueAt) <= now && <span className="past">Past</span>}
                   </p>
                   <div className="row-actions">
-                    {/* Named with title and time: two reminders can have the same title. */}
                     <Link
                       to={`/reminders/${r.id}`}
                       id={`change-${r.id}`}

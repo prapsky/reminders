@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 
-// Fake of GET /api/account and GET and POST /api/reminders as CONTRACT.md describes them.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 type Input = { title: string; description: string; date: string; time: string; timeZone: string }
 const saved = (body: Input) => reply(201, { id: 1, title: body.title, description: null, dueAt: '2027-01-11T02:00:00Z' })
@@ -25,7 +24,6 @@ function server(post: (body: Input) => Response | Promise<Response> = saved) {
 const posts = (fetch: ReturnType<typeof server>) => fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
 const sent = (fetch: ReturnType<typeof server>) => JSON.parse(String(posts(fetch).at(-1)![1]!.body)) as Input
 
-// Node reads TZ again on every change.
 beforeEach(() => {
   window.history.replaceState(null, '', '/reminders/new')
   vi.stubEnv('TZ', 'Asia/Jakarta')
@@ -54,7 +52,6 @@ async function fill(user: User, { title = 'Pay rent', description = '', date = '
   }
 }
 
-/** What a screen reader reads after the field's label. */
 const spoken = (field: HTMLElement) =>
   (field.getAttribute('aria-describedby') ?? '')
     .split(' ')
@@ -69,7 +66,7 @@ test('a reminder with all fields is sent with the phone’s time zone, and then 
   expect(input('Time').type).toBe('time')
 
   await fill(user, { description: 'Transfer to owner\nBefore noon' })
-  vi.stubEnv('TZ', 'Asia/Tokyo') // the phone moved while the form was open
+  vi.stubEnv('TZ', 'Asia/Tokyo')
   await user.click(save())
 
   expect(await screen.findByRole('heading', { level: 2, name: 'Pay rent' })).toBeTruthy()
@@ -207,7 +204,6 @@ test('Cancel goes back to the list without saving', async () => {
 
   expect(await screen.findByText('You have no reminders yet.')).toBeTruthy()
   expect(posts(fetch)).toHaveLength(0)
-  // The icon of the empty list is decoration only.
   expect(document.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
 })
 

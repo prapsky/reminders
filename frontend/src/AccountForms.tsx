@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
-import { api, ApiError, type FieldCode } from './api'
+import { api, ApiError, renewCsrfCookie, type FieldCode } from './api'
 import { Field } from './Field'
 import { Link } from './router'
 import { fieldError, useSubmit } from './useSubmit'
@@ -25,11 +25,10 @@ type Form = {
   submitLabel: string
   busyLabel: string
   password: Pick<ComponentProps<typeof Field>, 'autoComplete' | 'hint'>
-  /** What to say when the refusal is not about one field. */
-  failureMessage: (failure: ApiError) => string
+  otherFailureMessage: (failure: ApiError) => string
 }
 
-function AccountForm({ path, onSignedIn, submitLabel, busyLabel, password, failureMessage }: Form) {
+function AccountForm({ path, onSignedIn, submitLabel, busyLabel, password, otherFailureMessage }: Form) {
   const { form, busy, failure, submit } = useSubmit(
     async (data) => {
       const body = { email: data.get('email'), password: data.get('password') }
@@ -51,13 +50,12 @@ function AccountForm({ path, onSignedIn, submitLabel, busyLabel, password, failu
   const otherFailure = failure && !emailError && !passwordError
 
   return (
-    // The server checks the fields and names every wrong one, so no browser bubbles.
     <form ref={form} className="card" noValidate onSubmit={submit}>
       <Field label="Email" name="email" type="email" autoComplete="username" required error={emailError} />
       <Field label="Password" name="password" type="password" required {...password} error={passwordError} />
       {otherFailure && (
         <p className="error" role="alert">
-          {failureMessage(failure)}
+          {otherFailureMessage(failure)}
         </p>
       )}
       <button type="submit" className="button" disabled={busy}>
@@ -78,7 +76,7 @@ export function SignUp({ onSignedIn }: Page) {
         submitLabel="Create account"
         busyLabel="Creating account…"
         password={{ autoComplete: 'new-password', hint: 'At least 8 characters.' }}
-        failureMessage={() => 'We could not create your account. Please try again.'}
+        otherFailureMessage={() => 'We could not create your account. Please try again.'}
       />
       <p>
         Already have an account? <Link to="/sign-in">Sign in</Link>
@@ -88,7 +86,6 @@ export function SignUp({ onSignedIn }: Page) {
 }
 
 function signInFailure({ code, retryAfter }: ApiError) {
-  // Never says which of the two was wrong.
   if (code === 'wrong_credentials') return 'The email address or password is not correct.'
   if (code !== 'too_many_attempts') return 'We could not sign you in. Please try again.'
   if (!retryAfter) return 'Too many failed sign-ins. Wait a while, then try again.'
@@ -105,7 +102,7 @@ export function SignIn({ onSignedIn }: Page) {
         submitLabel="Sign in"
         busyLabel="Signing in…"
         password={{ autoComplete: 'current-password' }}
-        failureMessage={signInFailure}
+        otherFailureMessage={signInFailure}
       />
       <p>
         <Link to="/forgot-password">Forgot your password?</Link>
@@ -134,10 +131,8 @@ export function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
       await api('/api/session', { method: 'DELETE' })
       onSignedOut()
     } catch (error) {
-      // Signed out already: that is what was wished for, so nothing is explained at sign-in.
       if ((error as ApiError).code === 'signed_out') return onSignedOut()
-      // A stale CSRF cookie: this sets a new one.
-      if ((error as ApiError).code === 'forbidden') await api('/api/account').catch(() => {})
+      if ((error as ApiError).code === 'forbidden') await renewCsrfCookie().catch(() => {})
       setFailed(true)
       setBusy(false)
     }

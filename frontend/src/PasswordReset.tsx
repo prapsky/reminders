@@ -31,7 +31,6 @@ export function ForgotPassword({ signedIn }: { signedIn: boolean }) {
   return (
     <>
       {sent ? (
-        // The same for every address: it must not tell whether the account exists.
         <Outcome>
           <p>
             If that email address has an account, we have sent it a link to set a new password. The link works once, for
@@ -58,7 +57,6 @@ export function ForgotPassword({ signedIn }: { signedIn: boolean }) {
   )
 }
 
-// The token is a secret: it stays in memory only, never in storage, a log, a path or a query.
 const tokenInAddress = () => new URLSearchParams(window.location.hash.slice(1)).get('token')
 
 type Reset = {

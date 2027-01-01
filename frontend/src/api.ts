@@ -37,6 +37,9 @@ type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown }
 /** Fired on `window` when a request finds no session, so that one listener can handle it for every page. */
 export const SIGNED_OUT = 'reminders:signed-out'
 
+/** Any GET of the account sets the CSRF cookie that every POST, PUT and DELETE needs (CONTRACT.md). */
+export const renewCsrfCookie = () => api('/api/account')
+
 /** Resolves with the reply, typed by the caller from CONTRACT.md, or undefined for 204. */
 export async function api<T>(path: string, { method = 'GET', body }: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
@@ -54,7 +57,6 @@ export async function api<T>(path: string, { method = 'GET', body }: Options = {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      // A request that never answers must not leave the page loading for ever.
       signal: AbortSignal.timeout(30_000),
     })
     if (res.status === 204) return undefined as T

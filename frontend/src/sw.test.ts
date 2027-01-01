@@ -1,5 +1,4 @@
 import { expect, test, vi } from 'vitest'
-// The file the browser gets, run as it is against a stand-in for the worker's global scope.
 import source from '../public/sw.js?raw'
 
 type Handler = (event: object) => void
@@ -23,7 +22,6 @@ function worker(tabs: ReturnType<typeof tab>[] = []) {
     registration: { showNotification },
   }
   new Function('self', source)(self)
-  /** Dispatches an event, and waits as long as the worker asked the browser to keep it alive. */
   async function fire(type: string, event: object = {}) {
     const kept: Promise<unknown>[] = []
     handlers[type]?.({ ...event, waitUntil: (work: Promise<unknown>) => kept.push(work) })
@@ -32,7 +30,6 @@ function worker(tabs: ReturnType<typeof tab>[] = []) {
   return { fire, showNotification, openWindow, skipWaiting }
 }
 
-// As `PushMessageData`: `json()` parses the decrypted text.
 const push = (text: string) => ({ data: { json: () => JSON.parse(text) as unknown } })
 
 test('a push shows the title, the description and the tag', async () => {
@@ -59,7 +56,6 @@ test('the worker stays alive until the notification is shown', async () => {
   await event
 })
 
-// Browsers withdraw the permission of a site whose push shows nothing.
 test.each([
   ['no data', { data: null }],
   ['text that is not JSON', push('Dentist')],
@@ -72,35 +68,32 @@ test.each([
   expect(showNotification.mock.calls).toEqual([['Reminders', { body: 'You have a reminder. Open the site to see it.' }]])
 })
 
-/** A tap on a notification, with anything a message could have smuggled into it. */
-const click = () => ({ notification: { close: vi.fn(), data: { url: 'https://elsewhere.example.test/' } } })
+const clickWithForeignUrl = () => ({ notification: { close: vi.fn(), data: { url: 'https://elsewhere.example.test/' } } })
 
 test('a tap closes the notification and opens the site at / when no tab is open', async () => {
   const { fire, openWindow } = worker()
-  const event = click()
+  const event = clickWithForeignUrl()
   await fire('notificationclick', event)
   expect(event.notification.close).toHaveBeenCalled()
   expect(openWindow.mock.calls).toEqual([['/']])
 })
 
-// Without this, the browser may stop the worker before the site is open.
 test('the worker stays alive until the tap has opened the site', async () => {
   const { fire, openWindow } = worker()
   let opened = () => {}
   openWindow.mockImplementation(() => new Promise<null>((resolve) => (opened = () => resolve(null))))
   let finished = false
-  const event = fire('notificationclick', click()).then(() => (finished = true))
+  const event = fire('notificationclick', clickWithForeignUrl()).then(() => (finished = true))
   await new Promise((resolve) => setTimeout(resolve))
   expect(finished).toBe(false)
   opened()
   await event
 })
 
-// The tab is not moved to `/`: that would throw away a half-written reminder.
 test('a tap brings an open tab of the site to the front instead of opening one', async () => {
   const open = tab('/reminders/new')
   const { fire, openWindow } = worker([open])
-  await fire('notificationclick', click())
+  await fire('notificationclick', clickWithForeignUrl())
   expect(open.focus).toHaveBeenCalled()
   expect(openWindow).not.toHaveBeenCalled()
 })
@@ -108,12 +101,11 @@ test('a tap brings an open tab of the site to the front instead of opening one',
 test('a tap prefers the tab that already shows /', async () => {
   const [form, list] = [tab('/reminders/new'), tab('/')]
   const { fire } = worker([form, list])
-  await fire('notificationclick', click())
+  await fire('notificationclick', clickWithForeignUrl())
   expect(list.focus).toHaveBeenCalled()
   expect(form.focus).not.toHaveBeenCalled()
 })
 
-// Without this, a changed worker waits until every tab of the site is closed.
 test('a new version of the worker takes over at once', async () => {
   const { fire, skipWaiting } = worker()
   await fire('install')

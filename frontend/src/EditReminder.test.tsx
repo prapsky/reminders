@@ -4,12 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { EditReminder } from './ReminderForm'
 
-// Fake of GET /api/account, GET /api/reminders and GET and PUT /api/reminders/{id} as CONTRACT.md describes them.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 const refused = (status: number, error: string, fields = {}) => () => reply(status, { error, fields })
 type Input = { title: string; description: string; date: string; time: string; timeZone: string }
 
-// 09:00 on 11 January in Jakarta.
 const payRent = { id: 1, title: 'Pay rent', description: 'Transfer to owner' as string | null, dueAt: '2027-01-11T02:00:00Z' }
 
 type Fake = { one?: () => Response | Promise<Response>; put?: (body: Input) => Response | Promise<Response> }
@@ -37,7 +35,6 @@ function server({ one, put }: Fake = {}, ...others: (typeof payRent)[]) {
 const calls = (fetch: ReturnType<typeof server>, method: string) =>
   fetch.mock.calls.filter(([, init]) => init?.method === method)
 
-// Node reads TZ again on every change.
 beforeEach(() => {
   window.history.replaceState(null, '', '/reminders/1')
   vi.stubEnv('TZ', 'Asia/Jakarta')
@@ -102,7 +99,7 @@ test('a change that leaves date and time alone keeps the moment, sent in UTC', a
   const user = await open()
   await user.clear(input('Title'))
   await user.type(input('Title'), 'Pay bills')
-  vi.stubEnv('TZ', 'Asia/Tokyo') // the phone moved while the form was open
+  vi.stubEnv('TZ', 'Asia/Tokyo')
   await user.click(save())
 
   expect(await screen.findByRole('heading', { level: 2, name: 'Pay bills' })).toBeTruthy()
@@ -137,7 +134,7 @@ test.each([
 ])('a changed %s is sent with the phone’s zone at saving', async (label, value, sent) => {
   const fetch = server()
   const user = await open()
-  vi.stubEnv('TZ', 'Asia/Tokyo') // the phone moved while the form was open
+  vi.stubEnv('TZ', 'Asia/Tokyo')
   fireEvent.change(input(label), { target: { value } })
   await user.click(save())
 
@@ -206,7 +203,6 @@ test.each(['/reminders/99', '/reminders/99999999999999999999'])(
   'opening %s says the reminder was not found, with a way back',
   async (path) => {
     window.history.replaceState(null, '', path)
-    // What the server may answer to a number it cannot hold.
     server(path.length > 30 ? { one: refused(400, 'invalid_input') } : {})
     const user = userEvent.setup()
     render(<App />)

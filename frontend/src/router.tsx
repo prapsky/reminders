@@ -1,4 +1,3 @@
-// The site's few paths need no routing library: the History API covers links and the back button.
 import { useSyncExternalStore, type ComponentProps } from 'react'
 
 function subscribe(changed: () => void) {

@@ -1,13 +1,11 @@
-// Web push for this browser: what the user is told, and the subscription the server sends to.
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from './api'
+import { api, ApiError, renewCsrfCookie } from './api'
 
 type State = 'unsupported' | 'denied' | 'ask' | 'waiting' | 'failed' | 'on' | 'turned-on'
 
 // An iPhone browser tab has none of these until the site is on the Home Screen.
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
-// The devices where only a site opened from the Home Screen can have web push.
 // An iPad calls itself a Mac, but no Mac has a touch screen.
 function appleDevice() {
   const agent = navigator.userAgent
@@ -15,7 +13,6 @@ function appleDevice() {
   if (agent.includes('iPad') || (agent.includes('Macintosh') && navigator.maxTouchPoints > 1)) return 'iPad'
 }
 
-/** What the browser itself says, before any attempt to subscribe. */
 function permitted(): State {
   if (!supported()) return 'unsupported'
   if (Notification.permission === 'granted') return 'on'
@@ -25,8 +22,7 @@ function permitted(): State {
 // The first subscription can take 45 seconds; a push service that never answers must not leave the user waiting.
 const LIMIT = 90_000
 
-// base64url without padding, as the server writes its key.
-const encode = (key: ArrayBuffer) =>
+const unpaddedBase64url = (key: ArrayBuffer) =>
   btoa(String.fromCharCode(...new Uint8Array(key)))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
@@ -40,7 +36,7 @@ async function subscribe(waiting: () => void, wanted: () => boolean) {
   let subscription = await pushManager.getSubscription()
   const key = subscription?.options.applicationServerKey
   // Made with another server key: the browser refuses a second one until this is gone.
-  if (subscription && (!key || encode(key) !== publicKey)) {
+  if (subscription && (!key || unpaddedBase64url(key) !== publicKey)) {
     await subscription.unsubscribe()
     subscription = null
   }
@@ -59,7 +55,6 @@ async function subscribe(waiting: () => void, wanted: () => boolean) {
  * the server forgets it when the session ends.
  */
 export function usePhone(email: string | undefined) {
-  // How far the latest attempt has come; unset until there is something to say about one.
   const [attempt, setAttempt] = useState<State>()
   // Replaced on sign-out, so that an attempt made for the session before is dropped.
   const session = useRef({})
@@ -68,10 +63,9 @@ export function usePhone(email: string | undefined) {
     const started = session.current
     const wanted = () => session.current === started
     const set = (next: State) => wanted() && setAttempt(next)
-    // A tap, or a first subscription that takes its time, ends with a confirmation; a quiet renewal does not.
-    let told = tapped
+    let showConfirmation = tapped
     const waiting = () => {
-      told = true
+      showConfirmation = true
       set('waiting')
     }
     let timer: number | undefined
@@ -86,10 +80,9 @@ export function usePhone(email: string | undefined) {
         subscribe(waiting, wanted),
         new Promise((_, reject) => (timer = window.setTimeout(reject, LIMIT))),
       ])
-      set(told ? 'turned-on' : 'on')
+      set(showConfirmation ? 'turned-on' : 'on')
     } catch (error) {
-      // A stale CSRF cookie: this sets a new one. `signed_out` needs nothing here: App handles it.
-      if (error instanceof ApiError && error.code === 'forbidden') await api('/api/account').catch(() => {})
+      if (error instanceof ApiError && error.code === 'forbidden') await renewCsrfCookie().catch(() => {})
       set('failed')
     } finally {
       window.clearTimeout(timer)
@@ -172,7 +165,6 @@ export function Notifications({ state, allow }: ReturnType<typeof usePhone>) {
   )
 }
 
-// One message for each case: how to get notifications, or that there are none here.
 function Unsupported() {
   const device = appleDevice()
   const system = device === 'iPad' ? 'iPadOS' : 'iOS'

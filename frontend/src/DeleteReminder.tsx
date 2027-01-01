@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from './api'
+import { api, ApiError, renewCsrfCookie } from './api'
 import { ConfirmDialog } from './ConfirmDialog'
 
 type Props = { id: number; title: string; when: string; onDeleted: () => void }
@@ -20,10 +20,8 @@ export function DeleteReminder({ id, title, when, onDeleted }: Props) {
       await api(`/api/reminders/${id}`, { method: 'DELETE' })
     } catch (error) {
       const { code } = error as ApiError
-      // Deleted elsewhere already: that is what was wished for.
       if (code !== 'not_found') {
-        // A stale CSRF cookie: this sets a new one. `signed_out` needs nothing here: App handles it.
-        if (code === 'forbidden') await api('/api/account').catch(() => {})
+        if (code === 'forbidden') await renewCsrfCookie().catch(() => {})
         setStep('failed')
         return
       }
@@ -33,7 +31,6 @@ export function DeleteReminder({ id, title, when, onDeleted }: Props) {
 
   return (
     <>
-      {/* Named with title and time: two reminders can have the same title. */}
       <button
         ref={button}
         type="button"

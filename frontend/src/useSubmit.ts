@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, ApiError, type FieldCode } from './api'
+import { ApiError, renewCsrfCookie, type FieldCode } from './api'
 
 /**
  * What every form that saves does: busy while it runs, keeps the refusal, moves focus to it.
@@ -7,14 +7,12 @@ import { api, ApiError, type FieldCode } from './api'
  */
 export function useSubmit(
   send: (data: FormData) => Promise<void>,
-  // Sets a new CSRF cookie after `forbidden`.
-  refresh: () => Promise<unknown> = () => api('/api/account'),
+  refresh: () => Promise<unknown> = renewCsrfCookie,
 ) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<ApiError>()
   const form = useRef<HTMLFormElement>(null)
 
-  // After a failed save, go to the first wrong field, or back to the button.
   useEffect(() => {
     if (failure) form.current?.querySelector<HTMLElement>('[aria-invalid], button')?.focus()
   }, [failure])
@@ -28,7 +26,6 @@ export function useSubmit(
       await send(data)
     } catch (error) {
       const refused = error as ApiError
-      // `signed_out` needs nothing here: App handles it.
       if (refused.code === 'forbidden') await refresh().catch(() => {})
       setFailure(refused)
       setBusy(false)

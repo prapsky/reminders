@@ -9,41 +9,33 @@ import { SignIn, SignOut, SignUp, type Account } from './AccountForms'
 import { DeleteAccount } from './DeleteAccount'
 import { ForgotPassword, ResetPassword } from './PasswordReset'
 
-// The server's rule too: `/reminders/1/` and `/reminders/abc` are no pages.
 const reminderPage = /^\/reminders\/(\d+)$/
-// The other pages, and addresses that are no page, stay open to a visitor.
 const needsAccount = (path: string) => path === '/' || path === '/reminders/new' || reminderPage.test(path)
 
-// `null` is a signed-out visitor. `ended`: signed out by the server while a page was open.
-type Session = { state: 'loading' } | { state: 'error' } | { state: 'ready'; account: Account | null; ended?: boolean }
+type Session = { state: 'loading' } | { state: 'error' } | { state: 'ready'; account: Account | null; endedByServer?: boolean }
 
 export function App() {
   const [session, setSession] = useState<Session>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const account = session.state === 'ready' ? session.account : null
-  // Told once at sign-in, after a password reset.
   const [passwordSet, setPasswordSet] = useState(false)
   const requested = usePath()
   let path = requested
-  // A signed-in user has no use for these two.
   if (account && (requested === '/sign-in' || requested === '/sign-up')) path = '/'
   if (session.state === 'ready' && !account && needsAccount(requested)) path = '/sign-in'
   const phone = usePhone(account?.email)
   const heading = useRef<HTMLHeadingElement>(null)
   const shown = useRef(path)
 
-  // Any request may find that the session has ended: signed out, signed out elsewhere, or expired.
   useEffect(() => {
     const ended = () =>
       setSession((s) =>
-        // A visitor stays as they are; at the first answer there was no session to end.
-        s.state === 'ready' && !s.account ? s : { state: 'ready', account: null, ended: s.state === 'ready' },
+        s.state === 'ready' && !s.account ? s : { state: 'ready', account: null, endedByServer: s.state === 'ready' },
       )
     window.addEventListener(SIGNED_OUT, ended)
     return () => window.removeEventListener(SIGNED_OUT, ended)
   }, [])
 
-  // Also sets the CSRF cookie that every POST, PUT and DELETE needs.
   useEffect(() => {
     let current = true
     api<Account>('/api/account').then(
@@ -65,7 +57,7 @@ export function App() {
   }
 
   function retry() {
-    // The button is about to go away; keep keyboard and screen-reader users here.
+    // The button is about to go away: keep the focus.
     heading.current?.focus()
     setSession({ state: 'loading' })
     setAttempt((n) => n + 1)
@@ -144,7 +136,7 @@ export function App() {
     if (shown.current !== path) heading.current?.focus()
     if (shown.current === '/sign-in' && path !== '/sign-in') {
       setPasswordSet(false)
-      setSession((s) => (s.state === 'ready' && s.ended ? { ...s, ended: false } : s))
+      setSession((s) => (s.state === 'ready' && s.endedByServer ? { ...s, endedByServer: false } : s))
     }
     shown.current = path
   }, [path])
@@ -162,7 +154,7 @@ export function App() {
             <div className="skeleton" />
           </div>
         )}
-        {path === '/sign-in' && session.state === 'ready' && session.ended && (
+        {path === '/sign-in' && session.state === 'ready' && session.endedByServer && (
           <div className="card">
             <p>Your session has ended, so sign in again.</p>
           </div>

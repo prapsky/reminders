@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 
-// Fake of the endpoints as CONTRACT.md describes them: DELETE /api/account gives 204 and ends the session.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 const refused = (status: number, error: string) => () => reply(status, { error, fields: {} })
 const done = () => new Response(null, { status: 204 })
@@ -53,7 +52,6 @@ async function remove(user: User) {
 }
 
 test('Delete account asks first; after confirming the user is at sign-in and Back brings nothing back', async () => {
-  // Another page of the account is in the browser's history.
   window.history.replaceState(null, '', '/reminders/new')
   window.history.pushState(null, '', '/')
   const fetch = server()
@@ -102,7 +100,6 @@ test.each([
     return answer()
   })
   const real = fetch.getMockImplementation()!
-  // After a lost reply the server no longer knows the session.
   fetch.mockImplementation(async (path, init) =>
     gone && init?.method !== 'DELETE' ? refused(401, 'signed_out')() : real(path, init),
   )
@@ -121,7 +118,6 @@ test.each([
 ])('%s does not delete, and goes back to the button', async (_, dismiss) => {
   const fetch = server()
   const user = await open()
-  // By keyboard alone.
   opener().focus()
   await user.keyboard('{Enter}')
   await dismiss(user)
@@ -150,7 +146,6 @@ test.each([
   expect(window.location.pathname).toBe('/')
   expect(screen.getByText('Pay rent')).toBeTruthy()
   expect(document.activeElement).toBe(opener())
-  // This is what sets a new CSRF cookie.
   expect(accountGets().length - before).toBe(1)
 
   answer = done

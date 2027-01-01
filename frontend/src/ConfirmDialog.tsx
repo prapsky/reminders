@@ -10,7 +10,6 @@ export function ConfirmDialog({ title, confirmLabel, onConfirm, onCancel, childr
 
   useEffect(() => {
     dialog.current!.showModal()
-    // The safe choice first.
     cancel.current!.focus()
   }, [])
 

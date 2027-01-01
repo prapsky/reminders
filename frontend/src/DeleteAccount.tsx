@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type ApiError } from './api'
+import { api, renewCsrfCookie, type ApiError } from './api'
 import { ConfirmDialog } from './ConfirmDialog'
 
 /** The Delete account button, its question, and what went wrong. */
@@ -19,9 +19,9 @@ export function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
       onDeleted()
     } catch (error) {
       const ended = (error as ApiError).code === 'signed_out'
-      // Sets a new CSRF cookie after `forbidden`. After a lost reply, `signed_out` here means the account is
-      // gone, as wished: `onDeleted` takes back the word about an ended session.
-      await api('/api/account').catch((check: ApiError) => {
+      // After a lost reply, `signed_out` means the account is gone, as wished: `onDeleted` also drops the
+      // message about an ended session.
+      await renewCsrfCookie().catch((check: ApiError) => {
         if (!ended && check.code === 'signed_out') onDeleted()
       })
       setStep('failed')
