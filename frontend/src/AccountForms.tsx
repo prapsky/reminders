@@ -6,7 +6,7 @@ import { fieldError, useSubmit } from './useSubmit'
 
 export type Account = { email: string }
 
-const messages: Record<'email' | 'password', Partial<Record<FieldCode, string>>> = {
+export const messages: Record<'email' | 'password', Partial<Record<FieldCode, string>>> = {
   email: {
     missing: 'Enter your email address.',
     not_valid: 'Enter a valid email address, like name@example.com.',

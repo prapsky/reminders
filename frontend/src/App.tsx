@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { api, ApiError, SIGNED_OUT } from './api'
 import { Link, navigate, usePath } from './router'
 import { EditReminder, NewReminder } from './ReminderForm'
@@ -6,6 +7,7 @@ import { ReminderList } from './ReminderList'
 import { Notifications, usePhone } from './Notifications'
 import { SignIn, SignOut, SignUp, type Account } from './AccountForms'
 import { DeleteAccount } from './DeleteAccount'
+import { ForgotPassword, ResetPassword } from './PasswordReset'
 
 // Every other page needs an account.
 const openPages = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password']
@@ -17,6 +19,8 @@ export function App() {
   const [session, setSession] = useState<Session>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const account = session.state === 'ready' ? session.account : null
+  // Told once at sign-in, after a password reset.
+  const [passwordSet, setPasswordSet] = useState(false)
   const requested = usePath()
   let path = requested
   // A signed-in user has no use for these two.
@@ -63,6 +67,15 @@ export function App() {
 
   const signedOut = () => setSession({ state: 'ready', account: null })
 
+  function toSignInWithNewPassword() {
+    // Applied before the move, or /sign-in would still see an account and send on to the start page.
+    flushSync(() => {
+      signedOut()
+      setPasswordSet(true)
+    })
+    navigate('/sign-in', { replace: true })
+  }
+
   // One case for each page the server serves (CONTRACT.md, "Pages").
   let title = 'Reminders'
   let page: ReactNode
@@ -84,6 +97,16 @@ export function App() {
     case '/sign-up':
       title = 'Create account'
       page = <SignUp onSignedIn={signedIn} />
+      break
+    case '/forgot-password':
+      title = 'Forgot password'
+      page = <ForgotPassword signedIn={account !== null} />
+      break
+    case '/reset-password':
+      title = 'Set a new password'
+      page = (
+        <ResetPassword signedIn={account !== null} onSet={toSignInWithNewPassword} onSignedOut={toSignInWithNewPassword} />
+      )
       break
     case '/reminders/new':
       title = 'New reminder'
@@ -110,6 +133,7 @@ export function App() {
   // A new page: move focus to its heading, so that screen readers announce it.
   useEffect(() => {
     if (shown.current !== path) heading.current?.focus()
+    if (shown.current === '/sign-in' && path !== '/sign-in') setPasswordSet(false)
     shown.current = path
   }, [path])
 
@@ -124,6 +148,11 @@ export function App() {
           <div className="card">
             <p className="visually-hidden">Loading</p>
             <div className="skeleton" />
+          </div>
+        )}
+        {path === '/sign-in' && passwordSet && (
+          <div className="card">
+            <p>Your new password is set. Sign in with it.</p>
           </div>
         )}
       </div>
