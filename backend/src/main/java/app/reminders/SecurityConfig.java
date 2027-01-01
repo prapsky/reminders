@@ -3,6 +3,8 @@ package app.reminders;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -13,6 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -22,6 +25,35 @@ class SecurityConfig {
     // default-src also covers the same-origin service worker and manifest
     private static final String CONTENT_SECURITY_POLICY =
             "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'";
+
+    /**
+     * A cookie value that is not a session id is no session. Looked up, one with U+0000 fails in PostgreSQL. A wrapper
+     * around Boot's serializer keeps the server.servlet.session.cookie.* settings.
+     */
+    @Bean
+    static BeanPostProcessor onlySessionIds() {
+        return new BeanPostProcessor() {
+            @Override
+            public Object postProcessAfterInitialization(Object bean, String name) {
+                if (!(bean instanceof CookieSerializer cookies)) {
+                    return bean;
+                }
+                return new CookieSerializer() {
+                    @Override
+                    public void writeCookieValue(CookieValue value) {
+                        cookies.writeCookieValue(value);
+                    }
+
+                    @Override
+                    public List<String> readCookieValues(HttpServletRequest request) {
+                        return cookies.readCookieValues(request).stream()
+                                .filter(id -> id.matches("[0-9a-f-]{36}")) // Spring Session's ids are UUIDs
+                                .toList();
+                    }
+                };
+            }
+        };
+    }
 
     /** No API path takes an upload, also one that reads no body. Runs after the login and CSRF checks. */
     @Bean

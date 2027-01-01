@@ -7,9 +7,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 // The real site is not there in a backend-only build, so a stand-in takes its place.
@@ -68,6 +71,21 @@ class PagesTest {
 
         assertThat(response.statusCode()).isEqualTo(404);
         assertThat(response.body()).isEqualTo("{\"error\":\"not_found\",\"fields\":{}}");
+    }
+
+    // base64 of a NUL character, which the database refuses, and of text that is no session id
+    @ParameterizedTest
+    @ValueSource(strings = {"AA==", "bm90LWFuLWlk"})
+    @ExtendWith(OutputCaptureExtension.class)
+    void aSessionCookieThatCannotBeASessionIdIsNoSession(String value, CapturedOutput output) throws Exception {
+        var account = send(request("/api/account").header("Cookie", "SESSION=" + value));
+        var page = send(request("/").header("Cookie", "SESSION=" + value).header("Accept", AS_PAGE));
+
+        assertThat(account.statusCode()).isEqualTo(401);
+        assertThat(account.body()).isEqualTo("{\"error\":\"signed_out\",\"fields\":{}}");
+        assertThat(page.statusCode()).isEqualTo(200);
+        assertThat(page.body()).contains("<title>stand-in site</title>");
+        assertThat(output.getAll()).doesNotContain(" ERROR ", "\tat ");
     }
 
     @ParameterizedTest
