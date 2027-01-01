@@ -1,6 +1,6 @@
 # 48: packages-by-layer
 
-Status: claimed
+Status: resolved
 Worker: backend
 Blocked by: 43, 46
 Requirements: None
@@ -33,10 +33,10 @@ Dependencies point inward: `adapter` and `config` → `application` → `domain`
 - `CurrentUser` is stored in each session by its full class name. After the move an old session cannot be read. Migration V10 ends all sessions once; nothing is hosted, so only test accounts sign in again.
 
 Done when:
-- [ ] Only `RemindersApplication` is left directly in `app.reminders`, and every class is in the layer it belongs to
-- [ ] `domain` imports plain Java only. `application` imports no web, JDBC, HTTP, mail or JSON classes, and from Spring only `@Service`, transactions and `PasswordEncoder`
-- [ ] A test fails when a layer uses one further out, when an adapter uses another adapter, or when a class lands outside the layers. It needs no new dependency, and was seen failing for each case
-- [ ] A class or method is public only when another package uses it; tests sit in the package of what they test
-- [ ] An old session gives a normal signed-out answer after the migration, never a 500
-- [ ] API, texts, SQL, settings and log lines are the same apart from package names, and no test lost a check
-- [ ] The whole backend suite, the 75 scenarios, the local start and the load test's own tests pass
+- [x] Only `RemindersApplication` is left directly in `app.reminders`, and every class is in the layer it belongs to
+- [x] `domain` imports plain Java only. `application` imports no web, JDBC, HTTP, mail or JSON classes, and from Spring only `@Service`, transactions and `PasswordEncoder`
+- [x] A test fails when a layer uses one further out, when an adapter uses another adapter, or when a class lands outside the layers. It needs no new dependency, and was seen failing for each case
+- [x] A class or method is public only when another package uses it; tests sit in the package of what they test
+- [x] An old session gives a normal signed-out answer after the migration, never a 500
+- [x] API, texts, SQL, settings and log lines are the same apart from package names, and no test lost a check
+- [x] The whole backend suite, the 75 scenarios, the local start and the load test's own tests pass
