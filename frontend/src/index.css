@@ -1,0 +1,335 @@
+:root {
+  --color-primary: #1ed760;
+  --color-surface: #121212;
+  --color-card: #181818;
+  --color-raised: #1f1f1f;
+  --color-text: #ffffff;
+  --color-muted: #b3b3b3;
+  --color-error: #f3727f;
+  /* Lighter than DESIGN.md's #4d4d4d, which is too faint for an input edge. */
+  --color-input-border: #7c7c7c;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+  /* In px, not rem: space that grows with the text leaves no room for it on a narrow phone. */
+  --space: 8px;
+
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(var(--space) * 4) calc(var(--space) * 3);
+}
+
+h1 {
+  /* The cap only bites with large text on a narrow screen, where a word would not fit. */
+  font-size: min(2.25rem, 14vw);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.card {
+  margin-block: calc(var(--space) * 2);
+  padding: calc(var(--space) * 3);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  overflow-wrap: anywhere;
+}
+
+main > .card:last-child {
+  margin-bottom: 0;
+}
+
+.card > :first-child {
+  margin-top: 0;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.steps {
+  padding-left: calc(var(--space) * 3);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+.button {
+  min-height: 3rem;
+  /* Narrower with large text, to leave room for the label. */
+  padding: 12px min(32px, 48px - 1rem);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font: inherit;
+  font-size: min(0.875rem, 7vw);
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 200ms ease-out;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+/* A link of its own is a tap target of 44px, and looks the same. One inside an error message is left
+   alone: its area would cover the input above. */
+p:not(.error) > a:not(.button) {
+  position: relative;
+}
+
+p:not(.error) > a:not(.button)::after {
+  content: '';
+  position: absolute;
+  inset: -13px 0;
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.button.secondary {
+  border: 1.5px solid var(--color-input-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.icon {
+  width: 3rem;
+  height: 3rem;
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cancel {
+  display: inline-block;
+  margin-left: calc(var(--space) * 2);
+  padding: var(--space);
+}
+
+p + .cancel {
+  margin-left: 0;
+  padding-left: 0;
+}
+
+.reminders {
+  padding: 0;
+  list-style: none;
+}
+
+.reminders > li > h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.reminders > li > p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(var(--space) * 3);
+}
+
+.row-actions > p {
+  flex-basis: 100%;
+}
+
+.change,
+.delete {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.delete {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-error);
+  font-family: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.delete:disabled {
+  cursor: progress;
+}
+
+.dialog {
+  width: min(24rem, calc(100% - var(--space) * 4));
+  /* The browser's own limit, but not growing with the text. */
+  max-width: calc(100% - 38px);
+  padding: calc(var(--space) * 3);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.actions {
+  margin-top: calc(var(--space) * 3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+}
+
+.button.danger {
+  background: var(--color-error);
+}
+
+.sign-out {
+  margin-top: calc(var(--space) * 3);
+}
+
+.delete-account {
+  margin-top: calc(var(--space) * 8);
+  padding-top: calc(var(--space) * 2);
+  border-top: 1px solid var(--color-input-border);
+}
+
+.past {
+  display: inline-block;
+  margin-left: var(--space);
+  padding: 0 var(--space);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.field {
+  margin-bottom: calc(var(--space) * 3);
+}
+
+.field label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.field input,
+.field textarea {
+  display: block;
+  width: 100%;
+  /* iOS gives date and time inputs a width of their own. */
+  min-width: 0;
+  min-height: 3rem;
+  padding: var(--space) calc(var(--space) * 2);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* A date cannot wrap: the cap keeps its year in sight with large text on a narrow screen. */
+.field input[type='date'] {
+  font-size: min(1rem, 7.5vw);
+}
+
+.field textarea {
+  border-radius: var(--radius-card);
+  resize: vertical;
+}
+
+.field [aria-invalid] {
+  border-color: var(--color-error);
+}
+
+.field p {
+  margin: calc(var(--space) / 2) 0 0;
+  font-size: 0.875rem;
+}
+
+.hint {
+  color: var(--color-muted);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Not `:enabled`, which never matches a link that looks like a button. */
+.button:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.skeleton {
+  height: 1.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  .button {
+    transition: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
