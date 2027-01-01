@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Worker: frontend
-Blocked by: 13, 31
+Blocked by: 13 (31 for the check)
 Requirements: FR-6.7
 Scenarios: Reset a forgotten password; Ask for a reset link with an email that has no account
 Folders: frontend/

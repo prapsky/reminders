@@ -1,8 +1,8 @@
 # 29: delete-account-page
 
-Status: ready-for-agent
+Status: claimed
 Worker: frontend
-Blocked by: 13, 28
+Blocked by: 13 (28 for the check)
 Requirements: None
 Scenarios: Delete an account
 Folders: frontend/
