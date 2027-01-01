@@ -28,7 +28,7 @@ class PhoneController {
             @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user,
             @RequestBody PhoneRequest body,
             HttpServletRequest request) {
-        var phone = body.toInput(settings.allowedHosts());
+        var phone = body.toInput(settings);
         phones.save(request.getSession().getId(), phone);
     }
 

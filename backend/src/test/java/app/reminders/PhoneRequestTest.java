@@ -15,13 +15,14 @@ class PhoneRequestTest {
     private static final List<String> HOSTS = List.of(
             "fcm.googleapis.com", "web.push.apple.com", "*.push.apple.com", "updates.push.services.mozilla.com",
             "*.notify.windows.com", "localhost:8443");
+    private static final PushSettings SETTINGS = new PushSettings("", "", "", HOSTS);
     private static final String ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc:DEF-1_2";
     private static final String P256DH = TestPushKeys.generate().publicKey(); // a browser's is such a point too
     private static final String AUTH = text(new byte[16]);
 
     private static Map<String, String> fields(String endpoint, String p256dh, String auth) {
         var request = new PhoneRequest(endpoint, new PhoneRequest.Keys(p256dh, auth));
-        return catchThrowableOfType(ApiException.class, () -> request.toInput(HOSTS)).fields;
+        return catchThrowableOfType(ApiException.class, () -> request.toInput(SETTINGS)).fields;
     }
 
     @ParameterizedTest
@@ -39,7 +40,7 @@ class PhoneRequestTest {
     void anEndpointOnAnAllowedHostIsTakenAsSent(String endpoint) {
         var request = new PhoneRequest(" " + endpoint + " ", new PhoneRequest.Keys(P256DH, AUTH));
 
-        assertThat(request.toInput(HOSTS)).isEqualTo(new PushSubscription(endpoint, P256DH, AUTH));
+        assertThat(request.toInput(SETTINGS)).isEqualTo(new PushSubscription(endpoint, P256DH, AUTH));
     }
 
     @ParameterizedTest
@@ -75,7 +76,7 @@ class PhoneRequestTest {
     void anEndpointHasAtMost2048Characters() {
         var longest = ENDPOINT + "a".repeat(2048 - ENDPOINT.length());
 
-        new PhoneRequest(longest, new PhoneRequest.Keys(P256DH, AUTH)).toInput(HOSTS);
+        new PhoneRequest(longest, new PhoneRequest.Keys(P256DH, AUTH)).toInput(SETTINGS);
         assertThat(fields(longest + "a", P256DH, AUTH)).containsExactly(Map.entry("endpoint", "too_long"));
     }
 
@@ -85,7 +86,7 @@ class PhoneRequestTest {
 
         assertThat(fields(null, null, null)).isEqualTo(all);
         assertThat(fields("  ", "", " ")).isEqualTo(all);
-        assertThat(catchThrowableOfType(ApiException.class, () -> new PhoneRequest(null, null).toInput(HOSTS))
+        assertThat(catchThrowableOfType(ApiException.class, () -> new PhoneRequest(null, null).toInput(SETTINGS))
                         .fields)
                 .isEqualTo(all);
     }
@@ -122,7 +123,7 @@ class PhoneRequestTest {
     void theTextFormShowsNothingOfTheSubscription() {
         var request = new PhoneRequest(ENDPOINT, new PhoneRequest.Keys(P256DH, AUTH));
 
-        assertThat(request.toString() + request.keys() + request.toInput(HOSTS))
+        assertThat(request.toString() + request.keys() + request.toInput(SETTINGS))
                 .doesNotContain("fcm", P256DH, AUTH);
     }
 }

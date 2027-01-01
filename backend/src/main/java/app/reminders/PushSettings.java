@@ -1,6 +1,8 @@
 package app.reminders;
 
 import java.math.BigInteger;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
@@ -25,6 +27,13 @@ record PushSettings(String publicKey, String privateKey, String subject, List<St
     private static final Pattern SUBJECT = Pattern.compile("mailto:[^\\s@]+@[^\\s@]+\\.[^\\s@]+|https://[^\\s/]+\\S*");
     private static final Pattern HOST =
             Pattern.compile("(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)*(:[1-9][0-9]{0,4})?");
+
+    /**
+     * The server will call this address, so only a form that every parser reads the same way is taken: printable
+     * ASCII without backslash and fragment, a plain host name, at most a port, then a path.
+     */
+    private static final Pattern ENDPOINT =
+            Pattern.compile("https://([A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*)(?::([1-9][0-9]{0,4}))?/[!-~&&[^\\\\#]]*");
 
     /** @throws IllegalStateException saying what to set; it never repeats a key */
     static PushSettings from(Environment environment) {
@@ -58,6 +67,40 @@ record PushSettings(String publicKey, String privateKey, String subject, List<St
 
     private static String variable(String name) {
         return "REMINDERS_PUSH_" + name.toUpperCase(Locale.ROOT).replace('-', '_');
+    }
+
+    boolean allows(String address) {
+        var parts = ENDPOINT.matcher(address);
+        if (!parts.matches()) {
+            return false;
+        }
+        String host = parts.group(1);
+        String port = parts.group(2);
+        try {
+            // the sender will use java.net.URI: it must see the same host, and nothing else in front of the path
+            var uri = new URI(address);
+            if (!host.equals(uri.getHost()) || uri.getUserInfo() != null) {
+                return false;
+            }
+        } catch (URISyntaxException e) {
+            return false;
+        }
+        String name = host.toLowerCase(Locale.ROOT);
+        return allowedHosts.stream().anyMatch(entry -> {
+            int colon = entry.indexOf(':');
+            boolean samePort = colon < 0
+                    ? port == null || port.equals("443")
+                    : entry.substring(colon + 1).equals(port);
+            String wanted = colon < 0 ? entry : entry.substring(0, colon);
+            // "*.a.com": the dot stays, so there is a label more and it ends at a label boundary
+            return samePort && (wanted.startsWith("*.") ? name.endsWith(wanted.substring(1)) : name.equals(wanted));
+        });
+    }
+
+    /** An entry naming host and port is a push service of our own, such as a fake on this computer. */
+    boolean isOwnService(URI address) {
+        int port = address.getPort() < 0 ? 443 : address.getPort();
+        return allowedHosts.contains(address.getHost().toLowerCase(Locale.ROOT) + ":" + port);
     }
 
     PrivateKey signingKey() throws GeneralSecurityException {

@@ -17,7 +17,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
@@ -57,13 +56,11 @@ class PushClient implements PushGateway {
     }
 
     Reply send(PushSubscription phone, byte[] message) throws InterruptedException {
-        if (!PhoneRequest.isAllowed(phone.endpoint(), settings.allowedHosts())) {
+        if (!settings.allows(phone.endpoint())) {
             return new Reply(PushOutcome.REFUSED, "host not allowed");
         }
         var address = URI.create(phone.endpoint());
-        int port = address.getPort() < 0 ? 443 : address.getPort();
-        // an entry naming host and port is a push service of our own, such as a fake on this computer
-        if (!settings.allowedHosts().contains(address.getHost().toLowerCase(Locale.ROOT) + ":" + port)) {
+        if (!settings.isOwnService(address)) {
             // shortcut: the client resolves the name once more, normally from the JVM's cache of 30 s. A name that
             // changed in between would still have to show a certificate for an allowed push host.
             try {
