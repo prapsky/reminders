@@ -1,6 +1,6 @@
 # 33: load-test-data
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 27
 Requirements: G-5

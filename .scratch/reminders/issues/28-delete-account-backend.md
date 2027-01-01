@@ -1,6 +1,6 @@
 # 28: delete-account-backend
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 27
 Requirements: FR-6.14
