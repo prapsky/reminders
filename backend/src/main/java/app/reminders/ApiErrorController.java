@@ -1,12 +1,16 @@
 package app.reminders;
 
 import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +19,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.util.UriUtils;
 
 /**
  * The one place that turns a status into the contract's error body. Spring MVC, Spring Security, the firewall,
@@ -63,10 +68,17 @@ class ApiErrorController implements ErrorController {
     }
 
     @RequestMapping("/error")
-    ResponseEntity<ErrorBody> error(HttpServletRequest request) {
+    ResponseEntity<ErrorBody> error(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
         // no status attribute: someone asked for /error itself
         int status = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE) instanceof Integer s ? s : 404;
         ApiException refusal = (ApiException) request.getAttribute(REFUSAL);
+        if (status == 404 && refusal == null && opensAPage(request)) {
+            // the site, which shows "Page not found"; the status stays 404
+            response.setStatus(status); // not set yet when someone asks for /error itself
+            request.getRequestDispatcher("/index.html").forward(request, response);
+            return null;
+        }
         String code = refusal != null ? refusal.code : switch (status) {
             case 401 -> "signed_out";
             case 403 -> "forbidden";
@@ -78,5 +90,20 @@ class ApiErrorController implements ErrorController {
         return ResponseEntity.status(status)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(new ErrorBody(code, refusal != null ? refusal.fields : Map.of()));
+    }
+
+    /** A browser opening an address outside /api. A name with a dot is a file, and a missing file stays missing. */
+    private static boolean opensAPage(HttpServletRequest request) {
+        // both attributes are absent when someone asks for /error itself
+        String method = Objects.requireNonNullElse(
+                (String) request.getAttribute(RequestDispatcher.ERROR_METHOD), request.getMethod());
+        String path = UriUtils.decode(Objects.requireNonNullElse(
+                (String) request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI), request.getRequestURI()),
+                StandardCharsets.UTF_8);
+        String accept = request.getHeader(HttpHeaders.ACCEPT);
+        return HttpMethod.GET.matches(method)
+                && accept != null && accept.contains(MediaType.TEXT_HTML_VALUE)
+                && !path.equals("/api") && !path.startsWith("/api/")
+                && path.lastIndexOf('.') < path.lastIndexOf('/');
     }
 }

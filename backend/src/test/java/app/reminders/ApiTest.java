@@ -159,6 +159,35 @@ class ApiTest {
     }
 
     @Test
+    void anUnknownApiPathStaysJsonForASignedInBrowser() throws Exception {
+        String token = xsrfToken(send(request("/api/account")));
+        var account = send(request("/api/account")
+                .header("Cookie", "XSRF-TOKEN=" + token)
+                .header("X-XSRF-TOKEN", token)
+                .header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString(
+                        "{\"email\":\"page-visit@example.com\",\"password\":\"long enough\"}")));
+        String session = account.headers().allValues("set-cookie").stream()
+                .filter(c -> c.startsWith("SESSION="))
+                .findFirst()
+                .orElseThrow()
+                .split(";")[0];
+
+        var response = send(request("/api/nope").header("Cookie", session).header("Accept", "text/html"));
+
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(response.body()).isEqualTo("{\"error\":\"not_found\",\"fields\":{}}");
+    }
+
+    @Test
+    void anUnexpectedErrorStaysJsonForABrowser() throws Exception {
+        var response = send(request("/test/boom").header("Accept", "text/html"));
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+    }
+
+    @Test
     void pathTheFirewallRejectsHasTheErrorBody() throws Exception {
         var response = send(request("/api/a;b"));
 
