@@ -1,6 +1,6 @@
 # 34: load-test-run
 
-Status: ready-for-agent
+Status: claimed
 Worker: qateam
 Blocked by: 33
 Requirements: G-6, S-3
