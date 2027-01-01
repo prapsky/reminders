@@ -1,9 +1,9 @@
 # Load test result: 10,000 reminders due in the same minute
 
 - Date: 2027-01-01
-- Commit tested: `15ae8b5`
+- Commits tested: `15ae8b5` (runs 1 and 2), `1853ecd` (run 3, after the sender was restructured)
 - Computer: 8 processor cores, 8 GB memory. A local copy of the site also ran on it, mostly idle.
-- Command: `sh load-test/run.sh`, twice. Both runs ended with exit code 0.
+- Command: `sh load-test/run.sh`. Every run ended with exit code 0.
 
 ## Run 1
 
@@ -36,6 +36,22 @@ first after due         2,2 s
 last after due          33,6 s (limit 60 s)
 still to send at stop   0
 load at the end         8,4
+PASS
+```
+
+## Run 3
+
+1-minute load average before the command: 3.50
+
+```
+messages arrived        10000
+phones reached          10000 of 10000
+phones reached twice+   0
+phones missed           0
+first after due         1,8 s
+last after due          30,8 s (limit 60 s)
+still to send at stop   0
+load at the end         8,1
 PASS
 ```
 

@@ -17,7 +17,7 @@ What was decided while building, and why. Code and migrations cite these numbers
 | 11 | Passwords: bcrypt, 72 bytes at most | bcrypt ignores what comes after |
 | 12 | Email goes out over plain SMTP | Works with every provider, so choosing one changes only settings |
 | 13 | A time skipped by a clock change moves later; a time that occurs twice means the first | Java's normal behaviour |
-| 14 | Malformed requests that Tomcat or the firewall refuses may lack the JSON body or the security headers (ticket 05, two gaps accepted) | The site never sends them and nothing internal leaks |
+| 14 | Malformed requests that Tomcat or the firewall refuses may lack the JSON body or the security headers (ticket 05, two gaps accepted). So a malformed page address, such as one with `//` or `;`, shows a plain error instead of "Page not found" (ticket 47) | The site never sends them and nothing internal leaks |
 | 15 | The app listens on 127.0.0.1 unless configured otherwise | Local only for now |
 | 21 | Sign-up has no request limit for now; add one before the site is hosted | The PRD asks for a limit only on failed sign-ins, and the site is local. The 409 for a known address is what the PRD asks for |
 | 22 | A value of the wrong JSON type gives 400 without naming the field; an email needs a dot in its domain | The site never sends the first; the second is the usual shape of a real address |
