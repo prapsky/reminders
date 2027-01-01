@@ -11,7 +11,8 @@
   --color-input-border: #7c7c7c;
   --radius-card: 16px;
   --radius-pill: 9999px;
-  --space: 0.5rem;
+  /* In px, not rem: space that grows with the text leaves no room for it on a narrow phone. */
+  --space: 8px;
 
   color-scheme: dark;
   font-family: system-ui, sans-serif;
@@ -35,7 +36,8 @@ main {
 }
 
 h1 {
-  font-size: 2.25rem;
+  /* The cap only bites with large text on a narrow screen, where a word would not fit. */
+  font-size: min(2.25rem, 14vw);
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
@@ -73,13 +75,14 @@ main > .card:last-child {
 
 .button {
   min-height: 3rem;
-  padding: 12px calc(var(--space) * 4);
+  /* Narrower with large text, to leave room for the label. */
+  padding: 12px min(32px, 48px - 1rem);
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--color-primary);
   color: var(--color-surface);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: min(0.875rem, 7vw);
   font-weight: 600;
   letter-spacing: 1.4px;
   text-transform: uppercase;
@@ -89,6 +92,18 @@ main > .card:last-child {
 
 a {
   color: var(--color-primary);
+}
+
+/* A link of its own is a tap target of 44px, and looks the same. One inside an error message is left
+   alone: its area would cover the input above. */
+p:not(.error) > a:not(.button) {
+  position: relative;
+}
+
+p:not(.error) > a:not(.button)::after {
+  content: '';
+  position: absolute;
+  inset: -13px 0;
 }
 
 a.button {
@@ -180,6 +195,8 @@ p + .cancel {
 
 .dialog {
   width: min(24rem, calc(100% - var(--space) * 4));
+  /* The browser's own limit, but not growing with the text. */
+  max-width: calc(100% - 38px);
   padding: calc(var(--space) * 3);
   border: 1px solid var(--color-input-border);
   border-radius: var(--radius-card);
@@ -248,6 +265,11 @@ p + .cancel {
   background: var(--color-raised);
   color: var(--color-text);
   font: inherit;
+}
+
+/* A date cannot wrap: the cap keeps its year in sight with large text on a narrow screen. */
+.field input[type='date'] {
+  font-size: min(1rem, 7.5vw);
 }
 
 .field textarea {
