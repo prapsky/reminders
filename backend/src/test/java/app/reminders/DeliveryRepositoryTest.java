@@ -3,6 +3,7 @@ package app.reminders;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,25 @@ class DeliveryRepositoryTest {
         assertThat(plan(new ClaimDeliveriesQuery(NOW, NOW, 25, List.of()).build()))
                 .contains("deliveries_next_attempt_idx")
                 .doesNotContain("Seq Scan on deliveries");
+    }
+
+    @Test
+    void aNotificationIsFoundOnlyWhileTheDeliveryHolds() {
+        db.sql("INSERT INTO users (email, password_hash) VALUES ('a@example.com', 'x')").update();
+        db.sql("INSERT INTO reminders (user_id, title, due_at) VALUES (1, 't', :due)")
+                .param("due", NOW.atOffset(ZoneOffset.UTC)).update();
+        db.sql("INSERT INTO spring_session VALUES ('key', 'id', 0, 0, 100, :expires, '1')")
+                .param("expires", NOW.toEpochMilli() + 1).update();
+        var delivery = new Delivery(1, NOW, "key", "h", 1);
+        assertThat(deliveries.find(delivery, NOW)).isEmpty(); // no phone
+
+        db.sql("INSERT INTO phones VALUES ('key', 'https://h/1', 'p', 'a')").update();
+
+        assertThat(deliveries.find(delivery, NOW))
+                .contains(new Notification("t", null, new PushSubscription("https://h/1", "p", "a")));
+        assertThat(deliveries.find(delivery, NOW.plusMillis(1))).isEmpty(); // the session has expired
+        assertThat(deliveries.find(new Delivery(1, NOW.plusSeconds(1), "key", "h", 1), NOW)).isEmpty();
+        assertThat(deliveries.find(new Delivery(2, NOW, "key", "h", 1), NOW)).isEmpty();
     }
 
     private String plan(Query query) {

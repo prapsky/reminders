@@ -121,7 +121,8 @@ class PushClient {
         int status = response.statusCode();
         var outcome = status / 100 == 2 ? Outcome.SENT
                 : status == 404 || status == 410 ? Outcome.GONE
-                : status == 408 || status == 429 || status >= 500 ? Outcome.LATER
+                // 401 and 403 say our key or contact is wrong, not the phone
+                : status == 401 || status == 403 || status == 408 || status == 429 || status >= 500 ? Outcome.LATER
                 : Outcome.REFUSED;
         var retryAfter = response.headers().firstValue("Retry-After").map(this::wait).orElse(Duration.ZERO);
         return new Reply(outcome, "status " + status, retryAfter);

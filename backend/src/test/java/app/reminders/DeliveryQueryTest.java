@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class DeliveryQueryTest {
     private static final Instant NOW = Instant.parse("2027-03-10T09:00:00Z");
     private static final Delivery DELIVERY =
-            new Delivery(7, NOW, "key", "push.example", 2, "title", null, null);
+            new Delivery(7, NOW, "key", "push.example", 2);
 
     @Test
     void queueDue() {
@@ -44,19 +44,27 @@ class DeliveryQueryTest {
                 WITH ready AS MATERIALIZED (
                     SELECT reminder_id, due_at, session_primary_id FROM deliveries
                     WHERE next_attempt_at <= :now AND NOT (host = ANY(:busy))
-                    ORDER BY next_attempt_at LIMIT :limit FOR UPDATE SKIP LOCKED),
-                claimed AS (
-                    UPDATE deliveries d SET next_attempt_at = :until, attempts = d.attempts + 1 FROM ready
-                    WHERE (d.reminder_id, d.due_at, d.session_primary_id) = (ready.reminder_id, ready.due_at, ready.session_primary_id)
-                    RETURNING d.*)
-                SELECT c.reminder_id, c.due_at, c.session_primary_id, c.host, c.attempts, r.title, r.description, p.endpoint, p.p256dh, p.auth
-                FROM claimed c
-                JOIN reminders r ON r.id = c.reminder_id
-                JOIN spring_session s ON s.primary_id = c.session_primary_id
-                LEFT JOIN phones p ON p.session_primary_id = c.session_primary_id AND s.expiry_time > :nowMillis""");
-        assertThat(query.params()).containsOnlyKeys("now", "until", "nowMillis", "limit", "busy")
+                    ORDER BY next_attempt_at LIMIT :limit FOR UPDATE SKIP LOCKED)
+                UPDATE deliveries d SET next_attempt_at = :until, attempts = d.attempts + 1 FROM ready
+                WHERE (d.reminder_id, d.due_at, d.session_primary_id) = (ready.reminder_id, ready.due_at, ready.session_primary_id)
+                RETURNING d.reminder_id, d.due_at, d.session_primary_id, d.host, d.attempts""");
+        assertThat(query.params()).containsOnlyKeys("now", "until", "limit", "busy")
                 .containsEntry("until", NOW.plusSeconds(30).atOffset(ZoneOffset.UTC)).containsEntry("limit", 25);
         assertThat((String[]) query.params().get("busy")).containsExactly("busy.example");
+    }
+
+    @Test
+    void findNotification() {
+        var query = new FindNotificationQuery(DELIVERY, NOW.plusSeconds(5)).build();
+
+        assertThat(query.sql()).isEqualTo("""
+                SELECT r.title, r.description, p.endpoint, p.p256dh, p.auth
+                FROM reminders r
+                JOIN phones p ON p.session_primary_id = :session
+                JOIN spring_session s ON s.primary_id = p.session_primary_id AND s.expiry_time > :nowMillis
+                WHERE r.id = :reminder AND r.due_at = :dueAt""");
+        assertThat(query.params()).isEqualTo(Map.of("reminder", 7L, "dueAt", NOW.atOffset(ZoneOffset.UTC),
+                "session", "key", "nowMillis", NOW.plusSeconds(5).toEpochMilli()));
     }
 
     @Test

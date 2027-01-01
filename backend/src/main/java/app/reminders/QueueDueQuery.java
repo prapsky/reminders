@@ -24,13 +24,14 @@ record QueueDueQuery(Instant now, int limit) {
                     INSERT INTO %6$s (%7$s, %8$s, %9$s)
                     SELECT due.%1$s, due.%3$s, p.%10$s, lower(split_part(p.%11$s, '/', 3)), :now
                     FROM due
-                    JOIN spring_session s ON s.principal_name = due.%2$s::text AND s.expiry_time > :nowMillis
-                    JOIN %12$s p ON p.%10$s = s.primary_id
+                    JOIN %13$s s ON s.%14$s = due.%2$s::text AND s.%15$s > :nowMillis
+                    JOIN %12$s p ON p.%10$s = s.%16$s
                     ON CONFLICT DO NOTHING)
                 SELECT count(*) FROM due"""
                 .formatted(ReminderTable.ID, ReminderTable.USER_ID, ReminderTable.DUE_AT, ReminderTable.TABLE,
                         ReminderTable.HANDLED_DUE_AT, TABLE, KEY, HOST, NEXT_ATTEMPT_AT, PhoneTable.SESSION,
-                        PhoneTable.ENDPOINT, PhoneTable.TABLE);
+                        PhoneTable.ENDPOINT, PhoneTable.TABLE, SessionTable.TABLE, SessionTable.USER, SessionTable.EXPIRY,
+                        SessionTable.KEY);
         return new Query(
                 sql, Map.of("now", now.atOffset(ZoneOffset.UTC), "nowMillis", now.toEpochMilli(), "limit", limit));
     }

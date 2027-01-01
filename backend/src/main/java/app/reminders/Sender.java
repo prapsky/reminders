@@ -126,17 +126,20 @@ public class Sender {
     }
 
     private void deliver(Delivery delivery) throws InterruptedException {
-        if (delivery.phone() == null) {
+        // looked up now, not with the claim: the reminder, its time and the phone's session may have changed since
+        var notification = deliveries.find(delivery, clock.instant()).orElse(null);
+        if (notification == null) {
             deliveries.delete(delivery);
             return;
         }
         String tag = "reminder-" + delivery.reminderId() + "-" + delivery.dueAt().getEpochSecond();
-        var reply = push.send(delivery.phone(), WebPush.message(delivery.title(), delivery.description(), tag));
+        var reply = push.send(notification.phone(),
+                WebPush.message(notification.title(), notification.description(), tag));
         switch (reply.outcome()) {
             case SENT -> deliveries.delete(delivery);
             case GONE -> {
                 failed(reply, delivery, "phone removed");
-                if (phones.deleteGone(delivery.session(), delivery.phone().endpoint())) {
+                if (phones.deleteGone(delivery.session(), notification.phone().endpoint())) {
                     deliveries.delete(delivery);
                 } else {
                     deliveries.retry(delivery, clock.instant()); // the phone subscribed anew meanwhile

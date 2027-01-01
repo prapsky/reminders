@@ -2,6 +2,8 @@ package app.reminders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
 
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -206,14 +209,106 @@ class SenderTest {
         sender.sendDue();
 
         var later = DUE.plusSeconds(60);
-        db.sql("UPDATE reminders SET due_at = :due WHERE id = :id")
-                .param("due", later.atOffset(ZoneOffset.UTC)).param("id", id).update();
+        move(id, later);
         sender.sendDue();
         assertThat(phone.received()).hasSize(1);
         at(later);
         sender.sendDue();
 
         assertThat(phone.received()).extracting(FakePushService.Message::tag).doesNotHaveDuplicates().hasSize(2);
+    }
+
+    @Test
+    void aDeliveryWaitingForAnotherAttemptIsNotSentAtTheOldMoment() {
+        long ani = user("ani");
+        var phone = phone(ani, "one");
+        phone.answer(503);
+        long id = reminder(ani, "Dentist", null, DUE);
+        var sender = sender();
+        sender.sendDue();
+        phone.answer(201);
+        var later = DUE.plusSeconds(3600);
+        move(id, later);
+
+        at(DUE.plus(Sender.WAITS.getFirst()));
+        sender.sendDue();
+        assertThat(phone.received()).hasSize(1); // only the attempt made before the change
+        assertThat(count("deliveries")).isZero();
+        at(later);
+        sender.sendDue();
+
+        assertThat(phone.received()).extracting(FakePushService.Message::tag)
+                .containsExactly("reminder-" + id + "-" + DUE.getEpochSecond(),
+                        "reminder-" + id + "-" + later.getEpochSecond());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "UPDATE reminders SET due_at = due_at + interval '1 hour'",
+        "DELETE FROM reminders",
+        "DELETE FROM spring_session",
+        "UPDATE spring_session SET expiry_time = 0",
+        "DELETE FROM phones"
+    })
+    void whatStopsHoldingBetweenClaimingAndSendingIsNotSent(String change) {
+        long ani = user("ani");
+        var phone = phone(ani, "one");
+        reminder(ani, "Dentist", null, DUE);
+        afterClaiming(change);
+
+        sender().sendDue();
+
+        assertThat(phone.received()).isEmpty();
+        assertThat(count("deliveries")).isZero();
+    }
+
+    @Test
+    void aTitleChangedAfterClaimingIsTheOneSent() {
+        long ani = user("ani");
+        var phone = phone(ani, "one");
+        reminder(ani, "Dentist", null, DUE);
+        afterClaiming("UPDATE reminders SET title = 'Doctor'");
+
+        sender().sendDue();
+
+        assertThat(phone.received()).extracting(FakePushService.Message::title).containsExactly("Doctor");
+    }
+
+    @Test
+    void aTimeChangedAndChangedBackBeforeItIsDueNotifiesOnce() {
+        long ani = user("ani");
+        var phone = phone(ani, "one");
+        long id = reminder(ani, "Dentist", null, DUE);
+        var sender = sender();
+        at(DUE.minusSeconds(60));
+        move(id, DUE.plusSeconds(3600));
+        sender.sendDue();
+        move(id, DUE);
+        sender.sendDue();
+
+        at(DUE);
+        sender.sendDue();
+        at(DUE.plusSeconds(7200));
+        sender.sendDue();
+
+        assertThat(phone.received()).hasSize(1);
+    }
+
+    private void move(long reminder, Instant due) {
+        db.sql("UPDATE reminders SET due_at = :due WHERE id = :id")
+                .param("due", due.atOffset(ZoneOffset.UTC)).param("id", reminder).update();
+    }
+
+    /** Runs the statement once, right after the first batch is claimed and before any of it is sent. */
+    private void afterClaiming(String sql) {
+        var done = new AtomicBoolean();
+        doAnswer(call -> {
+            var claimed = (List<?>) call.callRealMethod();
+            if (!claimed.isEmpty() && done.compareAndSet(false, true)) {
+                db.sql(sql).update();
+            }
+            return claimed;
+        }).when(deliveries).claim(any(), any(), anyInt(), any());
     }
 
     @Test
@@ -382,7 +477,7 @@ class SenderTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {408, 429, 500, 503})
+    @ValueSource(ints = {401, 403, 408, 429, 500, 503}) // 401 and 403: our key or contact is wrong, not the phone
     void aServiceThatCannotTakeItNowIsTriedAgainWithGrowingWaitsAndGivenUp(int status, CapturedOutput output) {
         long ani = user("ani");
         var phone = phone(ani, "one");
@@ -432,7 +527,7 @@ class SenderTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {301, 307, 400, 401, 403, 413})
+    @ValueSource(ints = {301, 307, 400, 413})
     void anotherRefusalIsNotRepeatedAndNoRedirectIsFollowed(int status) {
         long ani = user("ani");
         var phone = phone(ani, "one");
