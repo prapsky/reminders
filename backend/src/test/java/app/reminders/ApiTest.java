@@ -10,17 +10,22 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.net.http.HttpRequest.BodyPublishers;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ExtendWith(OutputCaptureExtension.class)
 class ApiTest {
     @LocalServerPort
     int port;
@@ -129,6 +134,16 @@ class ApiTest {
     }
 
     @Test
+    void anUnexpectedErrorIsLoggedOnceWithItsRouteAndWithoutItsMessage(CapturedOutput output) throws Exception {
+        send(request("/test/boom/private-part"));
+
+        assertThat(output.getAll().lines().filter(line -> line.contains("ERROR")))
+                .singleElement().asString()
+                .contains("GET /test/boom/{name}", "IllegalStateException", "ApiTest");
+        assertThat(output.getAll()).doesNotContain("private-part", "secret cause");
+    }
+
+    @Test
     void pathTheFirewallRejectsHasTheErrorBody() throws Exception {
         var response = send(request("/api/a;b"));
 
@@ -178,6 +193,11 @@ class ApiTest {
             @GetMapping("/test/boom")
             String boom() {
                 throw new IllegalStateException("secret cause");
+            }
+
+            @GetMapping("/test/boom/{name}")
+            String boom(@PathVariable String name) {
+                throw new IllegalStateException("secret cause " + name);
             }
 
             @PostMapping("/test/length")
