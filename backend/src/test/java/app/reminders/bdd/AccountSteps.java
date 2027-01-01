@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -128,6 +129,45 @@ public class AccountSteps {
         var site = phones.latest();
         assertThat(useTheSignInPage(site, new Attempt(address(name), PASSWORD)).status()).isEqualTo(200);
         assertThat(signOutButton(site)).isVisible();
+    }
+
+    @When("{word} deletes their account")
+    public void deletesTheirAccount(String name) {
+        phones.connect(); // subscribed before the deletion, or "no notification" afterwards would prove nothing
+        // and everything is there to be deleted
+        assertThat(rows()).containsEntry("users", 1L).containsEntry("reminders", 1L).containsEntry("phones", 1L)
+                .containsEntry("spring_session", 1L);
+        var site = phones.of(name);
+        site.navigate("/");
+        var delete = new Page.GetByRoleOptions().setName("Delete account").setExact(true);
+        site.getByRole(AriaRole.BUTTON, delete).click();
+        var question = site.getByRole(AriaRole.DIALOG);
+        assertThat(question).containsText("reminders will be deleted");
+        var deleted = site.waitForResponse(
+                r -> r.url().endsWith("/api/account") && r.request().method().equals("DELETE"),
+                () -> question.getByRole(AriaRole.BUTTON,
+                        new Locator.GetByRoleOptions().setName("Delete account").setExact(true)).click());
+        assertThat(deleted.status()).isEqualTo(204);
+        Phones.waitForSignInPage(site);
+    }
+
+    /** Ani is the only user, so no row may be left in any table there is. */
+    @Then("{word}'s account and reminders are permanently deleted")
+    public void accountAndRemindersArePermanentlyDeleted(String name) {
+        assertThat(rows()).containsKeys("users", "reminders", "phones", "deliveries", "spring_session")
+                .allSatisfy((table, count) -> assertThat(count).as(table).isZero());
+        var site = phones.of(name);
+        assertThat(useTheSignInPage(site, new Attempt(address(name), PASSWORD)).status()).isEqualTo(401);
+    }
+
+    /** Table to number of rows, without the migration history. */
+    private Map<String, Long> rows() {
+        var rows = new LinkedHashMap<String, Long>();
+        db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'")
+                .query(String.class)
+                .list()
+                .forEach(table -> rows.put(table, db.sql("SELECT count(*) FROM " + table).query(Long.class).single()));
+        return rows;
     }
 
     @When("{word} signs in with their email and password")
