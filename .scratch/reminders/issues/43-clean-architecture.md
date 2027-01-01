@@ -1,6 +1,6 @@
 # 43: clean-architecture
 
-Status: claimed
+Status: resolved
 Worker: backend
 Blocked by: 41
 Requirements: None
@@ -17,8 +17,8 @@ Bring the backend to `clean-architecture` of tech-harness `c386153`, with the op
 - From the review: one `SessionRepository` for the sessions table; `OldPasswordFilter` asks a use case; the nested ternary in `PushClient`; an unexpected 500 is logged once with method and route pattern, without personal data; fewer factories in `ApiException`.
 
 Done when:
-- [ ] No use case or domain file imports web, JDBC, HTTP or mail classes. Spring's `PasswordEncoder` and `TransactionTemplate` may stay
-- [ ] Each rule above is in one place and has a test at its limits that needs no database or network
-- [ ] Each new interface belongs to the use case and has only the methods it uses; none between classes of the same ring
-- [ ] A 500 is in the log once, with its route
-- [ ] No existing test lost a check, and the whole suite passes
+- [x] No use case or domain file imports web, JDBC, HTTP or mail classes. Spring's `PasswordEncoder` and `TransactionTemplate` may stay
+- [x] Each rule above is in one place and has a test at its limits that needs no database or network
+- [x] Each new interface belongs to the use case and has only the methods it uses; none between classes of the same ring
+- [x] A 500 is in the log once, with its route
+- [x] No existing test lost a check, and the whole suite passes
