@@ -1,6 +1,6 @@
 # 45: repeated-hour-and-flaky-tests
 
-Status: claimed
+Status: resolved
 Worker: frontend
 Blocked by: 42
 Requirements: FR-5
@@ -14,7 +14,7 @@ From the check of ticket 42.
 - `App.test.tsx` "a visitor who opens /reminders/new lands on /sign-in" and `PasswordReset.test.tsx` "the token leaves the address..." failed now and then under load.
 
 Done when:
-- [ ] Changing only the title keeps the exact moment, also in the second of two equal hours; a changed date or time still counts in the zone at saving
-- [ ] The `shortcut:` comment that described this limit is gone
-- [ ] The cause of each flaky test is known and removed, without weaker checks; the whole frontend suite passes 20 times in a row under load
-- [ ] Tests, types, lint and build pass
+- [x] Changing only the title keeps the exact moment, also in the second of two equal hours; a changed date or time still counts in the zone at saving
+- [x] The `shortcut:` comment that described this limit is gone
+- [x] The cause of each flaky test is known and removed, without weaker checks; the whole frontend suite passes 20 times in a row under load
+- [x] Tests, types, lint and build pass
