@@ -25,8 +25,14 @@ class ReminderRepository {
         return db.sql(query.sql()).params(query.params());
     }
 
-    Reminder create(long userId, ReminderInput input) {
-        return prepare(new InsertReminderQuery(userId, input).build()).query(TO_REMINDER).single();
+    /** Empty = there is no such user (any more). */
+    Optional<Reminder> create(long userId, ReminderInput input) {
+        return prepare(new InsertReminderQuery(userId, input).build()).query(TO_REMINDER).optional();
+    }
+
+    /** Until the transaction ends. */
+    void lockAll(long userId) {
+        prepare(new LockRemindersQuery(userId).build()).query(Long.class).list();
     }
 
     long count(long userId) {

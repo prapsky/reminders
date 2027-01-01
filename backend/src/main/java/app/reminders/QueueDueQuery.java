@@ -9,6 +9,7 @@ import java.util.Map;
 /**
  * Takes up to {@code limit} reminders that have come due and, in the same statement, writes a delivery for each phone
  * their user has at this moment, and marks the moment as handled. Another sender skips the reminders locked here.
+ * The sessions are locked, so that one that ends meanwhile is passed over instead of failing the foreign key.
  * Returns how many reminders it took.
  */
 record QueueDueQuery(Instant now, int limit) {
@@ -20,12 +21,15 @@ record QueueDueQuery(Instant now, int limit) {
                     ORDER BY %3$s LIMIT :limit FOR UPDATE SKIP LOCKED),
                 handled AS (
                     UPDATE %4$s r SET %5$s = due.%3$s FROM due WHERE r.%1$s = due.%1$s),
-                queued AS (
-                    INSERT INTO %6$s (%7$s, %8$s, %9$s)
-                    SELECT due.%1$s, due.%3$s, p.%10$s, lower(split_part(p.%11$s, '/', 3)), :now
+                targets AS MATERIALIZED (
+                    SELECT due.%1$s, due.%3$s, p.%10$s, lower(split_part(p.%11$s, '/', 3))
                     FROM due
                     JOIN %13$s s ON s.%14$s = due.%2$s::text AND s.%15$s > :nowMillis
                     JOIN %12$s p ON p.%10$s = s.%16$s
+                    FOR KEY SHARE OF s),
+                queued AS (
+                    INSERT INTO %6$s (%7$s, %8$s, %9$s)
+                    SELECT *, :now FROM targets
                     ON CONFLICT DO NOTHING)
                 SELECT count(*) FROM due"""
                 .formatted(ReminderTable.ID, ReminderTable.USER_ID, ReminderTable.DUE_AT, ReminderTable.TABLE,

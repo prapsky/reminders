@@ -12,7 +12,7 @@ class ReminderService implements ReminderUseCase {
 
     @Override
     public Reminder create(long userId, ReminderInput input) {
-        return reminders.create(userId, input);
+        return reminders.create(userId, input).orElseThrow(Refusal.SessionEnded::new);
     }
 
     @Override

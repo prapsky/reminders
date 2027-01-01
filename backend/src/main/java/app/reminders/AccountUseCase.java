@@ -7,4 +7,7 @@ interface AccountUseCase {
 
     /** The new user's id. Throws {@link Refusal.EmailTaken}. */
     long signUp(Credentials credentials);
+
+    /** Removes the user and everything of theirs. Nothing happens when they are gone already. */
+    void delete(long userId);
 }

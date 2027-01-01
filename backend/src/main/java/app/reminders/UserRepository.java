@@ -32,6 +32,19 @@ class UserRepository {
         return prepare(new FindUserEmailQuery(id).build()).query(String.class).optional();
     }
 
+    /** Until the transaction ends, nothing can be added for this user. */
+    void lock(long id) {
+        prepare(new LockUserQuery(id).build()).query(Long.class).optional();
+    }
+
+    void deleteSessions(long id) {
+        prepare(new DeleteUserSessionsQuery(id).build()).update();
+    }
+
+    void delete(long id) {
+        prepare(new DeleteUserQuery(id).build()).update();
+    }
+
     /** The new user's id; empty = the email already has an account. */
     Optional<Long> create(String email, String passwordHash) {
         return prepare(new InsertUserQuery(email, passwordHash).build()).query(Long.class).optional();

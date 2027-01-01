@@ -38,6 +38,10 @@ class SignInFailureRepository {
         prepare(new UncountSignInFailureQuery(address, email).build()).update();
     }
 
+    void forgetUser(long userId) {
+        prepare(new DeleteUserSignInFailuresQuery(userId).build()).update();
+    }
+
     void deleteExpired(Instant now) {
         prepare(new DeleteExpiredSignInFailuresQuery(now).build()).update();
     }

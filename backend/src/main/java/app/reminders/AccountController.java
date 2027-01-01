@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.CookieSerializer.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -61,5 +62,12 @@ class AccountController {
         Credentials credentials = body.toInput();
         signIn.signIn(accounts.signUp(credentials), request, response);
         return new Account(credentials.email());
+    }
+
+    @DeleteMapping("/api/account")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, HttpServletRequest request) {
+        accounts.delete(user.id());
+        request.getSession().invalidate(); // as signing out does: the cookie goes
     }
 }

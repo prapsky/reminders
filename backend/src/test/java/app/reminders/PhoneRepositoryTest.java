@@ -30,6 +30,9 @@ class PhoneRepositoryTest {
     @BeforeEach
     void twoSessions() {
         TestPostgres.emptyTables(db);
+        // users 1 to 3: a session of a user who is not there does not stay
+        db.sql("INSERT INTO users (email, password_hash) SELECT n || '@example.com', 'x' FROM generate_series(1, 3) n")
+                .update();
         for (String n : List.of("1", "2")) {
             db.sql("INSERT INTO spring_session VALUES (:key, :id, 0, 0, 100, 9999999999999, :n)")
                     .param("key", "key-" + n).param("id", "id-" + n).param("n", n)

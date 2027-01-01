@@ -24,12 +24,15 @@ class DeliveryQueryTest {
                     ORDER BY due_at LIMIT :limit FOR UPDATE SKIP LOCKED),
                 handled AS (
                     UPDATE reminders r SET handled_due_at = due.due_at FROM due WHERE r.id = due.id),
-                queued AS (
-                    INSERT INTO deliveries (reminder_id, due_at, session_primary_id, host, next_attempt_at)
-                    SELECT due.id, due.due_at, p.session_primary_id, lower(split_part(p.endpoint, '/', 3)), :now
+                targets AS MATERIALIZED (
+                    SELECT due.id, due.due_at, p.session_primary_id, lower(split_part(p.endpoint, '/', 3))
                     FROM due
                     JOIN spring_session s ON s.principal_name = due.user_id::text AND s.expiry_time > :nowMillis
                     JOIN phones p ON p.session_primary_id = s.primary_id
+                    FOR KEY SHARE OF s),
+                queued AS (
+                    INSERT INTO deliveries (reminder_id, due_at, session_primary_id, host, next_attempt_at)
+                    SELECT *, :now FROM targets
                     ON CONFLICT DO NOTHING)
                 SELECT count(*) FROM due""");
         assertThat(query.params()).isEqualTo(

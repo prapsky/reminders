@@ -6,10 +6,18 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * No row comes back when the user is gone. The lock makes an insert wait for an account deletion under way instead of
+ * failing on the foreign key.
+ */
 record InsertReminderQuery(long userId, ReminderInput input) {
     Query build() {
-        String sql = "INSERT INTO %s (%s, %s, %s, %s) VALUES (:userId, :title, :description, :dueAt) RETURNING %s"
-                .formatted(TABLE, USER_ID, TITLE, DESCRIPTION, DUE_AT, COLUMNS);
+        String sql = """
+                INSERT INTO %s (%s, %s, %s, %s)
+                SELECT %s, :title, :description, :dueAt FROM %s WHERE %s = :userId FOR KEY SHARE
+                RETURNING %s"""
+                .formatted(TABLE, USER_ID, TITLE, DESCRIPTION, DUE_AT, UserTable.ID, UserTable.TABLE, UserTable.ID,
+                        COLUMNS);
         return new Query(sql, values(userId, input));
     }
 

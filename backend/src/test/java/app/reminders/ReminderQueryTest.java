@@ -32,9 +32,10 @@ class ReminderQueryTest {
 
         assertThat(new InsertReminderQuery(7, new ReminderInput("Pay rent", null, due)).build())
                 .isEqualTo(new Query(
-                        "INSERT INTO reminders (user_id, title, description, due_at)"
-                                + " VALUES (:userId, :title, :description, :dueAt)"
-                                + " RETURNING id, title, description, due_at",
+                        """
+                        INSERT INTO reminders (user_id, title, description, due_at)
+                        SELECT id, :title, :description, :dueAt FROM users WHERE id = :userId FOR KEY SHARE
+                        RETURNING id, title, description, due_at""",
                         params));
     }
 
@@ -69,5 +70,11 @@ class ReminderQueryTest {
         assertThat(new DeleteReminderQuery(7, 9).build())
                 .isEqualTo(new Query(
                         "DELETE FROM reminders WHERE user_id = :userId AND id = :id", Map.of("userId", 7L, "id", 9L)));
+    }
+
+    @Test
+    void allRemindersOfOneUserAreLocked() {
+        assertThat(new LockRemindersQuery(7).build()).isEqualTo(
+                new Query("SELECT id FROM reminders WHERE user_id = :userId FOR UPDATE", Map.of("userId", 7L)));
     }
 }

@@ -47,4 +47,12 @@ class SignInFailureQueryTest {
                         + " FOR UPDATE SKIP LOCKED)\n",
                 Map.of("now", NOW.atOffset(ZoneOffset.UTC))));
     }
+
+    @Test
+    void theFailuresOfOneUsersEmailAreDeletedFromEveryAddress() {
+        assertThat(new DeleteUserSignInFailuresQuery(7).build()).isEqualTo(new Query(
+                "DELETE FROM sign_in_failures WHERE email = (SELECT lower(email COLLATE pg_c_utf8) FROM users"
+                        + " WHERE id = :userId)",
+                Map.of("userId", 7L)));
+    }
 }

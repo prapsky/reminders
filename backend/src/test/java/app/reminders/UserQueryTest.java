@@ -27,4 +27,14 @@ class UserQueryTest {
                         + "ON CONFLICT DO NOTHING RETURNING id\n",
                 Map.of("email", "a@b.c", "passwordHash", "hash")));
     }
+
+    @Test
+    void anAccountIsDeletedByTheUsersIdAfterItIsLocked() {
+        assertThat(new LockUserQuery(7).build())
+                .isEqualTo(new Query("SELECT id FROM users WHERE id = :userId FOR UPDATE", Map.of("userId", 7L)));
+        assertThat(new DeleteUserSessionsQuery(7).build()).isEqualTo(new Query(
+                "DELETE FROM spring_session WHERE principal_name = :userId", Map.of("userId", "7")));
+        assertThat(new DeleteUserQuery(7).build())
+                .isEqualTo(new Query("DELETE FROM users WHERE id = :userId", Map.of("userId", 7L)));
+    }
 }

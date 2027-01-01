@@ -12,11 +12,14 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** The controller behind real security, with a fake in place of the use case. */
@@ -29,6 +32,17 @@ class AccountControllerTest {
 
     @MockitoBean
     AccountUseCase accounts;
+
+    @Autowired
+    JdbcClient db;
+
+    /** The user the fake signs in: a session of a user who is not there does not stay. */
+    @BeforeEach
+    void userSeven() {
+        TestPostgres.emptyTables(db);
+        db.sql("INSERT INTO users (id, email, password_hash) OVERRIDING SYSTEM VALUE VALUES (7, 'seven@example.com', 'x')")
+                .update();
+    }
 
     private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
         return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
@@ -110,6 +124,29 @@ class AccountControllerTest {
         assertThat(gone.body()).isEqualTo("{\"error\":\"signed_out\",\"fields\":{}}");
         assertThat(failed.statusCode()).isEqualTo(500);
         assertThat(failed.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+    }
+
+    @Test
+    void theAccountOfTheSessionIsTheOneDeleted() throws Exception {
+        when(accounts.signUp(any())).thenReturn(7L);
+        var dewi = SignedInClient.signUp(port, "dewi@example.com");
+
+        assertThat(dewi.delete("/api/account?userId=2").statusCode()).isEqualTo(204);
+
+        verify(accounts).delete(7);
+    }
+
+    @Test
+    void aDeletionWithoutASessionOrACsrfTokenReachesNothing() throws Exception {
+        clearInvocations(accounts);
+        var signedOut = send(request()
+                .header("Cookie", "XSRF-TOKEN=" + TOKEN)
+                .header("X-XSRF-TOKEN", TOKEN)
+                .DELETE());
+
+        assertThat(signedOut.statusCode()).isEqualTo(401);
+        assertThat(send(request().DELETE()).statusCode()).isEqualTo(403);
+        verifyNoInteractions(accounts);
     }
 
     @Test
