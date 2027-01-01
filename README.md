@@ -4,6 +4,92 @@ A website for reminders. A Java backend (`backend/`) serves both the API and the
 
 The API is described in `docs/CONTRACT.md`, and what was decided and why in `docs/PLAN.md`.
 
+## Architecture
+
+### The parts
+
+```mermaid
+flowchart LR
+    phone["<b>Phone or browser</b><br/>React site, service worker"]
+    backend["<b>Spring Boot backend</b><br/>API, built site, sender"]
+    db[("PostgreSQL")]
+    pushService["<b>Push service</b><br/>Google, Apple, Mozilla, Microsoft"]
+    mail["Mail server"]
+
+    phone -->|"pages and /api"| backend
+    backend -->|"SQL"| db
+    backend -->|"encrypted notification"| pushService
+    pushService -->|"notification"| phone
+    backend -->|"password reset mail"| mail
+```
+
+### The backend's layers
+
+The backend (`backend/src/main/java/app/reminders/`) follows clean architecture. An arrow means "uses": every one points inward, so the rules in the middle know nothing of the web, the database, push or mail.
+
+```mermaid
+flowchart TB
+    config["<b>config</b><br/>reads settings, wires the parts"]
+    subgraph adapter["adapter"]
+        direction LR
+        web["<b>web</b><br/>endpoints, security, errors"]
+        schedule["<b>schedule</b><br/>starts the sender every second"]
+        persistence["<b>persistence</b><br/>JDBC classes, queries"]
+        push["<b>push</b><br/>Web Push client"]
+        mailer["<b>mail</b><br/>SMTP client"]
+    end
+    subgraph application["application"]
+        direction LR
+        useCases["<b>use cases</b><br/>account, reminder, notification"]
+        ports["<b>interfaces they need</b><br/>...Repository, PushGateway, MailGateway"]
+    end
+    domain["<b>domain</b><br/>values and rules, plain Java only"]
+
+    config --> adapter
+    web -->|"calls"| useCases
+    schedule -->|"calls"| useCases
+    useCases --> ports
+    persistence -.->|"implements"| ports
+    push -.->|"implements"| ports
+    mailer -.->|"implements"| ports
+    useCases --> domain
+    ports --> domain
+```
+
+| Layer | Holds | May use |
+|---|---|---|
+| `domain` | Values and rules, such as `Reminder`, `DueMoment`, `AfterPush` | Plain Java only |
+| `application` | Use cases, such as `ReminderService` and `Sender`, and the interfaces they need | `domain`; from Spring only `@Service`, transactions and `PasswordEncoder` |
+| `adapter` | What talks to the outside: `web`, `persistence`, `push`, `mail`, `schedule` | `application` and `domain`, never another adapter |
+| `config` | Settings from the environment, and what Spring cannot build itself | All layers |
+
+`ArchitectureTest` fails when a class breaks these rules.
+
+### How a due reminder reaches a phone
+
+```mermaid
+sequenceDiagram
+    participant S as Sender
+    participant D as PostgreSQL
+    participant P as Push service
+    participant W as Phone
+
+    loop every second
+        S->>D: queue one delivery per phone for each due reminder
+        S->>D: claim deliveries for 30 seconds
+        S->>P: send the encrypted notification
+        P-->>S: answer
+        alt accepted
+            S->>D: delete the delivery
+            P->>W: deliver the notification, which it shows
+        else the phone is gone
+            S->>D: remove the phone
+        else a passing problem
+            S->>D: try again later
+        end
+    end
+```
+
 ## Install first
 
 - A JDK, Java 25 or newer (`java -version`).
