@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequestEvent;
 import jakarta.servlet.ServletRequestListener;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,6 +35,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -266,6 +270,47 @@ class ApiTest {
         assertThat(response.body()).isEqualTo("{\"error\":\"invalid_input\",\"fields\":{}}");
     }
 
+    private static final String MULTIPART = "--x\r\nContent-Disposition: form-data; name=\"email\"\r\n\r\na\r\n--x--\r\n";
+
+    // without a boundary the container cannot read it; with one it is still no upload this app takes
+    @ParameterizedTest
+    @ValueSource(strings = {"multipart/form-data", "multipart/form-data; boundary=x", "multipart/mixed"})
+    void aMultipartRequestGetsTheJsonError(String type, CapturedOutput output) throws Exception {
+        String token = xsrfToken(send(request("/api/account")));
+        java.util.function.Function<String, HttpRequest.Builder> multipart = path -> request(path)
+                .header("Content-Type", type)
+                .header("Cookie", "XSRF-TOKEN=" + token)
+                .header("X-XSRF-TOKEN", token);
+        String unsupported = "415 {\"error\":\"invalid_input\",\"fields\":{}}";
+
+        for (String path : List.of("/api/account", "/api/session", "/api/password-reset-requests")) {
+            var response = send(multipart.apply(path).POST(BodyPublishers.ofString(MULTIPART)));
+            assertThat(response.statusCode() + " " + response.body()).as(path).isEqualTo(unsupported);
+        }
+        // an endpoint that reads no body
+        var health = send(multipart.apply("/api/health"));
+        assertThat(health.statusCode() + " " + health.body()).isEqualTo(unsupported);
+        // what refuses earlier still does
+        var signedOut = send(multipart.apply("/api/account").DELETE());
+        assertThat(signedOut.statusCode() + " " + signedOut.body()).isEqualTo("401 " + SIGNED_OUT);
+        var noToken = send(request("/api/session").header("Content-Type", type)
+                .POST(BodyPublishers.ofString(MULTIPART)));
+        assertThat(noToken.statusCode() + " " + noToken.body()).isEqualTo("403 " + FORBIDDEN);
+        assertThat(output.getAll()).doesNotContain(" ERROR ", "\tat ");
+    }
+
+    // it fails on the request, and again on the way to the error reply
+    @Test
+    void aFilterThatAlsoFailsBeforeTheErrorReplyStillGivesTheJsonError(CapturedOutput output) throws Exception {
+        var response = send(request("/test/filter-boom-twice"));
+
+        assertThat(response.statusCode()).isEqualTo(500);
+        assertThat(response.headers().firstValue("content-type")).hasValue("application/json");
+        assertThat(response.body()).isEqualTo("{\"error\":\"server_error\",\"fields\":{}}");
+        assertThat(output.getAll().lines().filter(line -> line.contains("ERROR"))).hasSize(1);
+        assertThat(output.getAll()).doesNotContain("secret cause", "\tat ");
+    }
+
     private static final String TOO_LARGE = "{\"error\":\"too_large\",\"fields\":{}}";
 
     @ParameterizedTest
@@ -327,6 +372,27 @@ class ApiTest {
                     throw new CannotCreateTransactionException("secret cause", new IOException("Broken pipe"));
                 }
                 chain.doFilter(request, response);
+            };
+        }
+
+        @Bean
+        OncePerRequestFilter failingOnTheErrorDispatchToo() {
+            return new OncePerRequestFilter() {
+                @Override
+                protected boolean shouldNotFilterErrorDispatch() {
+                    return false;
+                }
+
+                @Override
+                protected void doFilterInternal(
+                        HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+                        throws ServletException, IOException {
+                    Object failed = request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
+                    if ("/test/filter-boom-twice".equals(failed == null ? request.getRequestURI() : failed)) {
+                        throw new IllegalStateException("secret cause");
+                    }
+                    chain.doFilter(request, response);
+                }
             };
         }
 
