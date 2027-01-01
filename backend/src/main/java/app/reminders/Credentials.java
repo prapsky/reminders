@@ -12,7 +12,7 @@ record Credentials(String email, String password) {
             Pattern.compile("[^@\\p{Z}\\p{C}]+@[^@.\\p{Z}\\p{C}]+(\\.[^@.\\p{Z}\\p{C}]+)+");
 
     Credentials {
-        email = email == null ? "" : email.strip(); // the password is never stripped
+        email = Spaces.strip(email); // the password is never stripped
         password = password == null ? "" : password;
     }
 

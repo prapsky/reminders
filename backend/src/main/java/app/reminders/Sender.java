@@ -43,7 +43,7 @@ public class Sender {
     private final int mostPerHost;
     private final int claimAtOnce;
     private final Semaphore free;
-    private final Map<String, Integer> sending = new ConcurrentHashMap<>();
+    final Map<String, Integer> sending = new ConcurrentHashMap<>();
     private final Map<String, Integer> failures = new ConcurrentHashMap<>();
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
     private volatile boolean closing;
@@ -119,7 +119,7 @@ public class Sender {
                 // the same: the claim runs out. The class only, as a message may hold private values
                 failures.merge("error: " + e.getClass().getSimpleName() + " at " + delivery.host(), 1, Integer::sum);
             } finally {
-                sending.merge(delivery.host(), -1, Integer::sum);
+                sending.computeIfPresent(delivery.host(), (host, count) -> count == 1 ? null : count - 1);
                 free.release();
             }
         });

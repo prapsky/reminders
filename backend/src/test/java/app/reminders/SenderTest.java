@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,9 @@ class SenderTest {
             return this;
         }
     }
+
+    @Autowired
+    ReminderRepository reminders;
 
     @Autowired
     JdbcClient db;
@@ -188,7 +192,7 @@ class SenderTest {
         // 16:00 in Jakarta is 09:00 UTC; the phone's or the user's zone later on has no say
         var input = new ReminderRequest("Dentist", null, "2027-03-10", "16:00", "Asia/Jakarta")
                 .toInput(DUE.minusSeconds(3600));
-        context.getBean(ReminderUseCase.class).create(ani, input);
+        context.getBean(ReminderUseCase.class).create(ani, input, null);
         var sender = sender();
 
         at(DUE.minusSeconds(1));
@@ -216,6 +220,28 @@ class SenderTest {
         sender.sendDue();
 
         assertThat(phone.received()).extracting(FakePushService.Message::tag).doesNotHaveDuplicates().hasSize(2);
+    }
+
+    /** A repeated create is a change of that reminder, also after the first one was sent. */
+    @Test
+    void aRepeatedCreateIsSentAgainOnlyForANewDueTime() {
+        long ani = user("ani");
+        var phone = phone(ani, "one");
+        var requestId = UUID.randomUUID();
+        reminders.create(ani, new ReminderInput("Dentist", null, DUE), requestId);
+        var sender = sender();
+        sender.sendDue();
+
+        reminders.create(ani, new ReminderInput("Dentist again", null, DUE), requestId);
+        sender.sendDue();
+        assertThat(phone.received()).hasSize(1);
+        var later = DUE.plusSeconds(60);
+        reminders.create(ani, new ReminderInput("Dentist", null, later), requestId);
+        at(later);
+        sender.sendDue();
+
+        assertThat(phone.received()).extracting(FakePushService.Message::tag).doesNotHaveDuplicates().hasSize(2);
+        assertThat(count("reminders")).isEqualTo(1);
     }
 
     @Test
@@ -571,6 +597,20 @@ class SenderTest {
         // only the two places the dead host may have were taken when the other message arrived
         assertThat(deliveredWhileDeadHung.join()).isLessThanOrEqualTo(2);
         assertThat(count("deliveries")).isEqualTo(6); // all to be tried again
+    }
+
+    @Test
+    void aHostWithNothingUnderWayIsNotKeptInMemory() {
+        long ani = user("ani");
+        phone(ani, "one");
+        phone(ani, "two", PUSH.newPhone(PUSH.secondHost()));
+        reminder(ani, "Dentist", null, DUE);
+        var sender = sender();
+
+        sender.sendDue();
+
+        assertThat(count("deliveries")).isZero();
+        assertThat(sender.sending).isEmpty();
     }
 
     @Test

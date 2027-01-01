@@ -18,13 +18,13 @@ class ReminderServiceTest {
 
     @Test
     void whatTheRepositoryStoresAndFindsIsReturned() {
-        when(reminders.create(7, input)).thenReturn(Optional.of(stored));
+        when(reminders.create(7, input, null)).thenReturn(Optional.of(stored));
         when(reminders.find(7, 9)).thenReturn(Optional.of(stored));
         when(reminders.update(7, 9, input)).thenReturn(Optional.of(stored));
         when(reminders.delete(7, 9)).thenReturn(true);
 
-        assertThat(service.create(7, input)).isEqualTo(stored);
-        assertThatThrownBy(() -> service.create(8, input)).isInstanceOf(Refusal.SessionEnded.class);
+        assertThat(service.create(7, input, null)).isEqualTo(stored);
+        assertThatThrownBy(() -> service.create(8, input, null)).isInstanceOf(Refusal.SessionEnded.class);
         assertThat(service.get(7, 9)).isEqualTo(stored);
         assertThat(service.change(7, 9, input)).isEqualTo(stored);
         service.delete(7, 9);
@@ -40,8 +40,8 @@ class ReminderServiceTest {
     @Test
     void anErrorIsPassedOn() {
         var failure = new IllegalStateException("down");
-        when(reminders.create(7, input)).thenThrow(failure);
+        when(reminders.create(7, input, null)).thenThrow(failure);
 
-        assertThatThrownBy(() -> service.create(7, input)).isSameAs(failure);
+        assertThatThrownBy(() -> service.create(7, input, null)).isSameAs(failure);
     }
 }

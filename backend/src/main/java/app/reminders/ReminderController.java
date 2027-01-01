@@ -77,8 +77,10 @@ class ReminderController {
     @PostMapping("/api/reminders")
     @ResponseStatus(HttpStatus.CREATED)
     ReminderResponse create(
-            @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, @RequestBody ReminderRequest body) {
-        return ReminderResponse.from(reminders.create(user.id(), body.toInput(clock.instant())));
+            @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user,
+            @RequestBody CreateReminderRequest body) {
+        var input = body.toInput(clock.instant());
+        return ReminderResponse.from(reminders.create(user.id(), input.reminder(), input.requestId()));
     }
 
     @GetMapping("/api/reminders")

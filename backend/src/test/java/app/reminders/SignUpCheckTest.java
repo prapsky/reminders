@@ -90,6 +90,27 @@ class SignUpCheckTest {
         }
     }
 
+    /** No-break, narrow no-break and ideographic spaces, which String.strip keeps, go like other outer spaces. */
+    @Test
+    void anEmailIsStrippedOfUnicodeSpacesAtSignUpAndSignInAndThePasswordIsNot() throws Exception {
+        String password = "\u00a0abcd1234\u3000";
+
+        var signedUp = signUp("\u00a0dewi@example.com\u3000", password);
+        var signedIn = signIn("\u202fDewi@example.com\u2007", password);
+        var strippedPassword = signIn("dewi@example.com", "abcd1234");
+
+        assertThat(signedUp.statusCode()).isEqualTo(201);
+        assertThat(signedUp.body()).isEqualTo("{\"email\":\"dewi@example.com\"}");
+        assertThat(signedIn.statusCode()).isEqualTo(200);
+        assertThat(strippedPassword.statusCode()).isEqualTo(401);
+    }
+
+    private HttpResponse<String> signIn(String email, String password) throws Exception {
+        var builder = HttpRequest.newBuilder(request(email, password, "application/json", TOKEN), (name, value) -> true)
+                .uri(URI.create("http://localhost:" + port + "/api/session"));
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     @Test
     void aRefusedSecondSignUpLeavesTheFirstPassword() throws Exception {
         signUp("dewi@example.com", "abcd1234");

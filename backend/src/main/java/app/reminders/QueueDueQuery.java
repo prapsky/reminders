@@ -22,7 +22,7 @@ record QueueDueQuery(Instant now, int limit) {
                 handled AS (
                     UPDATE %4$s r SET %5$s = due.%3$s FROM due WHERE r.%1$s = due.%1$s),
                 targets AS MATERIALIZED (
-                    SELECT due.%1$s, due.%3$s, p.%10$s, lower(split_part(p.%11$s, '/', 3))
+                    SELECT due.%1$s, due.%3$s, p.%10$s, regexp_replace(lower(split_part(p.%11$s, '/', 3)), ':443$', '')
                     FROM due
                     JOIN %13$s s ON s.%14$s = due.%2$s::text AND s.%15$s > :nowMillis
                     JOIN %12$s p ON p.%10$s = s.%16$s

@@ -10,10 +10,12 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -122,14 +124,57 @@ class ReminderControllerTest {
     void theUseCaseGetsTheUserOfTheSessionAndTheTypedInput() throws Exception {
         var due = Instant.parse("2027-01-11T02:00:00Z");
         var input = new ReminderInput("Pay rent", null, due);
-        when(reminders.create(1, input)).thenReturn(new Reminder(9, "Stored", "as is", due));
+        when(reminders.create(1, input, null)).thenReturn(new Reminder(9, "Stored", "as is", due));
 
         var response = ani.post("/api/reminders", PAY_RENT);
 
         assertThat(response.statusCode()).isEqualTo(201);
         assertThat(response.body()).isEqualTo(
                 "{\"id\":9,\"title\":\"Stored\",\"description\":\"as is\",\"dueAt\":\"2027-01-11T02:00:00Z\"}");
-        verify(reminders).create(1, input);
+        verify(reminders).create(1, input, null);
+    }
+
+    private static final String REQUEST_ID = "0f8b6c1e-2d4a-4b7f-9a3e-5c1d2e3f4a5b";
+
+    private static String withRequestId(String body, String json) {
+        return body.replace("{", "{\"requestId\":" + json + ",");
+    }
+
+    @Test
+    void aCreateGetsTheRequestIdAndNeverRepliesIt() throws Exception {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        var input = new ReminderInput("Pay rent", null, due);
+        var requestId = UUID.fromString(REQUEST_ID);
+        when(reminders.create(1, input, requestId)).thenReturn(new Reminder(9, "Pay rent", null, due));
+
+        var response = ani.post("/api/reminders",
+                withRequestId(PAY_RENT, "\"" + REQUEST_ID.toUpperCase() + "\""));
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(response.body()).doesNotContain("requestId", REQUEST_ID);
+        verify(reminders).create(1, input, requestId);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"\"", "\"abc\"", "\"1-2-3-4-5\"", "\"0f8b6c1e2d4a4b7f9a3e5c1d2e3f4a5b\""})
+    void aMalformedRequestIdIsNamedWithTheOtherFieldsAndReachesNothing(String json) throws Exception {
+        var response = ani.post("/api/reminders", withRequestId(PAY_RENT.replace("09:00", "24:00"), json));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).isEqualTo(
+                "{\"error\":\"invalid_input\",\"fields\":{\"time\":\"not_valid\",\"requestId\":\"not_valid\"}}");
+        verifyNoInteractions(reminders);
+    }
+
+    /** It is no field of a change, so whatever is sent there is ignored like any unknown field. */
+    @ParameterizedTest
+    @ValueSource(strings = {"\"abc\"", "{}", "\"" + REQUEST_ID + "\""})
+    void aChangeDoesNotReadARequestId(String json) throws Exception {
+        var due = Instant.parse("2027-01-11T02:00:00Z");
+        var input = new ReminderInput("Pay rent", null, due);
+        when(reminders.change(1, 9, input)).thenReturn(new Reminder(9, "Pay rent", null, due));
+
+        assertThat(ani.put("/api/reminders/9", withRequestId(PAY_RENT, json)).statusCode()).isEqualTo(200);
     }
 
     @ParameterizedTest
@@ -149,7 +194,7 @@ class ReminderControllerTest {
 
     @Test
     void aFailedSaveSaysNothingAboutTheCause() throws Exception {
-        when(reminders.create(anyLong(), any())).thenThrow(new IllegalStateException("secret cause"));
+        when(reminders.create(anyLong(), any(), any())).thenThrow(new IllegalStateException("secret cause"));
 
         var response = ani.post("/api/reminders", PAY_RENT);
 

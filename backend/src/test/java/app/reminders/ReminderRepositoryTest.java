@@ -74,8 +74,8 @@ class ReminderRepositoryTest {
     void aCreatedReminderIsReturnedAsStored() {
         var due = Instant.parse("2027-01-11T02:00:00Z");
 
-        var plain = reminders.create(ani, new ReminderInput("Pay rent", null, due)).orElseThrow();
-        var described = reminders.create(ani, new ReminderInput("Call Mum", "Sunday", due)).orElseThrow();
+        var plain = reminders.create(ani, new ReminderInput("Pay rent", null, due), null).orElseThrow();
+        var described = reminders.create(ani, new ReminderInput("Call Mum", "Sunday", due), null).orElseThrow();
 
         assertThat(plain).isEqualTo(new Reminder(1, "Pay rent", null, due));
         assertThat(described).isEqualTo(new Reminder(2, "Call Mum", "Sunday", due));
@@ -168,8 +168,8 @@ class ReminderRepositoryTest {
         var due = Instant.parse("2027-01-11T02:00:00Z");
         var later = Instant.parse("2027-01-12T03:30:00Z");
         long budi = user("budi@example.com");
-        var mine = reminders.create(ani, new ReminderInput("Pay rent", "Owner", due)).orElseThrow();
-        var budis = reminders.create(budi, new ReminderInput("Meeting", null, due)).orElseThrow();
+        var mine = reminders.create(ani, new ReminderInput("Pay rent", "Owner", due), null).orElseThrow();
+        var budis = reminders.create(budi, new ReminderInput("Meeting", null, due), null).orElseThrow();
         var input = new ReminderInput("Pay bills", null, later);
 
         assertThat(reminders.find(ani, mine.id())).contains(mine);
@@ -185,9 +185,9 @@ class ReminderRepositoryTest {
     void oneReminderIsDeletedForGoodOnlyByItsOwner() {
         var due = Instant.parse("2027-01-11T02:00:00Z");
         long budi = user("budi@example.com");
-        var mine = reminders.create(ani, new ReminderInput("Pay rent", null, due)).orElseThrow();
-        var twin = reminders.create(ani, new ReminderInput("Pay rent", null, due)).orElseThrow();
-        var budis = reminders.create(budi, new ReminderInput("Pay rent", null, due)).orElseThrow();
+        var mine = reminders.create(ani, new ReminderInput("Pay rent", null, due), null).orElseThrow();
+        var twin = reminders.create(ani, new ReminderInput("Pay rent", null, due), null).orElseThrow();
+        var budis = reminders.create(budi, new ReminderInput("Pay rent", null, due), null).orElseThrow();
 
         assertThat(reminders.delete(ani, budis.id())).isFalse();
         assertThat(reminders.delete(ani, 99)).isFalse();

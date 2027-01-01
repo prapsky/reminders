@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ReminderQueryTest {
@@ -22,19 +23,23 @@ class ReminderQueryTest {
     }
 
     @Test
-    void anInsertBindsTheOwnerAndEveryField() {
+    void anInsertBindsTheOwnerAndEveryFieldAndARepeatedRequestReplacesThem() {
         var due = Instant.parse("2027-01-11T02:00:00Z");
         var params = new HashMap<String, Object>();
         params.put("userId", 7L);
         params.put("title", "Pay rent");
         params.put("description", null);
         params.put("dueAt", due.atOffset(ZoneOffset.UTC));
+        var requestId = UUID.fromString("0f8b6c1e-2d4a-4b7f-9a3e-5c1d2e3f4a5b");
+        params.put("requestId", requestId);
 
-        assertThat(new InsertReminderQuery(7, new ReminderInput("Pay rent", null, due)).build())
+        assertThat(new InsertReminderQuery(7, new ReminderInput("Pay rent", null, due), requestId).build())
                 .isEqualTo(new Query(
                         """
-                        INSERT INTO reminders (user_id, title, description, due_at)
-                        SELECT id, :title, :description, :dueAt FROM users WHERE id = :userId FOR KEY SHARE
+                        INSERT INTO reminders (user_id, title, description, due_at, request_id)
+                        SELECT id, :title, :description, :dueAt, :requestId FROM users WHERE id = :userId FOR KEY SHARE
+                        ON CONFLICT (user_id, request_id) WHERE request_id IS NOT NULL DO UPDATE
+                        SET title = EXCLUDED.title, description = EXCLUDED.description, due_at = EXCLUDED.due_at
                         RETURNING id, title, description, due_at""",
                         params));
     }

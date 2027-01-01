@@ -65,6 +65,26 @@ class DeliveryRepositoryTest {
         assertThat(deliveries.find(new Delivery(2, NOW, "key", "h", 1), NOW)).isEmpty();
     }
 
+    @Test
+    void anAddressWithTheDefaultPortIsQueuedUnderTheSameHostAsOneWithout() {
+        db.sql("INSERT INTO users (email, password_hash) VALUES ('a@example.com', 'x')").update();
+        db.sql("INSERT INTO reminders (user_id, title, due_at) VALUES (1, 't', :due)")
+                .param("due", NOW.atOffset(ZoneOffset.UTC)).update();
+        var endpoints = List.of("https://push.example/a", "https://Push.Example:443/b", "https://push.example:4433/c");
+        for (int i = 0; i < endpoints.size(); i++) {
+            db.sql("INSERT INTO spring_session VALUES (:key, :key, 0, 0, 100, 9999999999999, '1')")
+                    .param("key", "key" + i).update();
+            db.sql("INSERT INTO phones VALUES (:key, :endpoint, 'p', 'a')")
+                    .param("key", "key" + i).param("endpoint", endpoints.get(i)).update();
+        }
+
+        deliveries.queueDue(NOW, 10);
+
+        assertThat(deliveries.claim(NOW, NOW.plusSeconds(30), 10, List.of()))
+                .extracting(Delivery::host)
+                .containsExactlyInAnyOrder("push.example", "push.example", "push.example:4433");
+    }
+
     private String plan(Query query) {
         return String.join("\n", db.sql("EXPLAIN " + query.sql()).params(query.params()).query(String.class).list());
     }

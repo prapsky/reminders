@@ -3,6 +3,7 @@ package app.reminders;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -26,8 +27,8 @@ class ReminderRepository {
     }
 
     /** Empty = there is no such user (any more). */
-    Optional<Reminder> create(long userId, ReminderInput input) {
-        return prepare(new InsertReminderQuery(userId, input).build()).query(TO_REMINDER).optional();
+    Optional<Reminder> create(long userId, ReminderInput input, UUID requestId) {
+        return prepare(new InsertReminderQuery(userId, input, requestId).build()).query(TO_REMINDER).optional();
     }
 
     /** Until the transaction ends. */

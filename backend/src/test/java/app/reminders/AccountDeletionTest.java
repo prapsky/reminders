@@ -237,17 +237,21 @@ class AccountDeletionTest {
     /** What the same user does elsewhere while their account is being deleted. */
     @ParameterizedTest
     @CsvSource({"new reminder, 401", "stored phone, 401", "second deletion, 204", "deleted reminder, 404",
-        "changed reminder, 404"})
+        "changed reminder, 404",
+        "repeated reminder, 401"})
     void aRequestDuringTheDeletionLeavesNothingAndNoServerError(String what, int status) throws Exception {
         var ani = userWithEverything("ani");
         var other = client(signIn("ani@example.com", "abcd1234"));
         failToSignIn("ani");
+        String repeatable = REMINDER.replace("{", "{\"requestId\":\"0f8b6c1e-2d4a-4b7f-9a3e-5c1d2e3f4a5b\",");
+        assertThat(other.post("/api/reminders", repeatable).statusCode()).isEqualTo(201);
         var deletion = new ArrayList<Future<HttpResponse<String>>>();
 
         holding(HALFWAY, () -> {
             deletion.add(startUntilItEndsOrWaits(() -> ani.delete("/api/account")));
             deletion.add(startUntilItEndsOrWaits(() -> switch (what) {
                 case "new reminder" -> other.post("/api/reminders", REMINDER);
+                case "repeated reminder" -> other.post("/api/reminders", repeatable);
                 case "stored phone" -> other.put("/api/phone", phone("ani-3"));
                 case "second deletion" -> other.delete("/api/account");
                 case "deleted reminder" -> other.delete("/api/reminders/1");

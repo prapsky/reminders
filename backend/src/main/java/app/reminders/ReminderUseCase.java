@@ -1,9 +1,14 @@
 package app.reminders;
 
+import java.util.UUID;
+
 /** What the controller sees. Every method works on the reminders of one user only. */
 interface ReminderUseCase {
-    /** Throws {@link Refusal.SessionEnded} when the user is gone. */
-    Reminder create(long userId, ReminderInput input);
+    /**
+     * A requestId that already made one of this user's reminders changes that one instead. requestId may be null.
+     * Throws {@link Refusal.SessionEnded} when the user is gone.
+     */
+    Reminder create(long userId, ReminderInput input, UUID requestId);
 
     /** Throws {@link Refusal.NotFound}. */
     Reminder get(long userId, long id);

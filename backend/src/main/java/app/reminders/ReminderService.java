@@ -1,5 +1,6 @@
 package app.reminders;
 
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -11,8 +12,8 @@ class ReminderService implements ReminderUseCase {
     }
 
     @Override
-    public Reminder create(long userId, ReminderInput input) {
-        return reminders.create(userId, input).orElseThrow(Refusal.SessionEnded::new);
+    public Reminder create(long userId, ReminderInput input, UUID requestId) {
+        return reminders.create(userId, input, requestId).orElseThrow(Refusal.SessionEnded::new);
     }
 
     @Override

@@ -41,7 +41,7 @@ class PasswordResetControllerTest {
 
     @Test
     void aRequestForALinkPassesTheStrippedEmailAndTheAddress() throws Exception {
-        var response = post(REQUESTS, "{\"email\":\" Dewi@example.com \"}");
+        var response = post(REQUESTS, "{\"email\":\"\u00a0 Dewi@example.com\u3000\"}");
 
         assertThat(response.statusCode()).isEqualTo(202);
         assertThat(response.body()).isEqualTo("{}");

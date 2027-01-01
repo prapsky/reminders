@@ -24,14 +24,22 @@ record ReminderRequest(String title, String description, String date, String tim
      */
     ReminderInput toInput(Instant now) {
         var fields = new LinkedHashMap<String, String>();
+        var input = read(now, fields);
+        if (!fields.isEmpty()) {
+            throw ApiException.invalid(fields);
+        }
+        return input;
+    }
 
-        String cleanTitle = strip(title);
+    /** Puts every invalid field in {@code fields}; the result counts only when none was put. */
+    ReminderInput read(Instant now, Map<String, String> fields) {
+        String cleanTitle = Spaces.strip(title);
         if (cleanTitle.isEmpty()) {
             fields.put("title", "missing");
         } else {
             checkText(fields, "title", cleanTitle, MAX_TITLE);
         }
-        String cleanDescription = strip(description);
+        String cleanDescription = Spaces.strip(description);
         checkText(fields, "description", cleanDescription, MAX_DESCRIPTION);
 
         LocalDate day = read(fields, "date", date, text -> DATE.matcher(text).matches() ? LocalDate.parse(text) : null);
@@ -50,10 +58,6 @@ record ReminderRequest(String title, String description, String date, String tim
                 fields.put("date", "not_valid"); // the contract writes a year with four digits
             }
         }
-
-        if (!fields.isEmpty()) {
-            throw ApiException.invalid(fields);
-        }
         return new ReminderInput(cleanTitle, cleanDescription.isEmpty() ? null : cleanDescription, dueAt);
     }
 
@@ -68,7 +72,7 @@ record ReminderRequest(String title, String description, String date, String tim
 
     /** null, with the field named, when the value is not sent or the parser does not accept it. */
     private static <T> T read(Map<String, String> fields, String field, String raw, Function<String, T> parser) {
-        String text = strip(raw);
+        String text = Spaces.strip(raw);
         if (text.isEmpty()) {
             fields.put(field, "missing");
             return null;
@@ -83,28 +87,5 @@ record ReminderRequest(String title, String description, String date, String tim
             fields.put(field, "not_valid");
         }
         return value;
-    }
-
-    /**
-     * Without outer spaces; "" when not sent. Spaces include the no-break ones, which String.strip keeps. This removes
-     * at least what btrim in the table's CHECK removes, so a title that passes here passes there.
-     */
-    private static String strip(String text) {
-        if (text == null) {
-            return "";
-        }
-        int start = 0;
-        int end = text.length();
-        while (start < end && isSpace(text.charAt(start))) {
-            start++;
-        }
-        while (end > start && isSpace(text.charAt(end - 1))) {
-            end--;
-        }
-        return text.substring(start, end);
-    }
-
-    private static boolean isSpace(char c) {
-        return Character.isWhitespace(c) || Character.isSpaceChar(c);
     }
 }
