@@ -43,6 +43,10 @@ public class Phones {
         this.environment = environment;
     }
 
+    String port() {
+        return environment.getRequiredProperty("local.server.port");
+    }
+
     /** A new phone; its relative URLs go to the application. */
     public BrowserContext newPhone(ZoneId phoneZone) {
         return newPhone(phoneZone, null);

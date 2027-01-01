@@ -1,11 +1,14 @@
 package app.reminders.bdd;
 
 import app.reminders.FakePushService;
+import app.reminders.TestMail;
 import app.reminders.TestPostgres;
 import io.cucumber.java.Before;
 import io.cucumber.spring.CucumberContextConfiguration;
 import java.net.http.HttpClient;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -35,6 +38,14 @@ public class App {
         HttpClient fakePushClient() {
             return FakePushService.shared().client();
         }
+    }
+
+    /** Reset mails go to a catcher of this run; each process has a folder of its own under target/. */
+    static final TestMail MAIL = TestMail.start(Path.of("target", "bdd-mail-" + UUID.randomUUID()));
+
+    @DynamicPropertySource
+    static void mailGoesToTheCatcher(DynamicPropertyRegistry registry) {
+        registry.add("reminders.mail.port", MAIL::port);
     }
 
     @DynamicPropertySource
