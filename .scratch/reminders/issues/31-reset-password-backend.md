@@ -1,6 +1,6 @@
 # 31: reset-password-backend
 
-Status: ready-for-agent
+Status: claimed
 Worker: backend
 Blocked by: 11, 27, 30
 Requirements: FR-6.8, FR-6.9
