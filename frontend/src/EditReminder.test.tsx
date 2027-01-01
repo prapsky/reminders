@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
+import { EditReminder } from './ReminderForm'
 
 // Fake of GET /api/account, GET /api/reminders and GET and PUT /api/reminders/{id} as CONTRACT.md describes them.
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
@@ -142,6 +143,19 @@ test.each([
 
   const [[, init]] = calls(fetch, 'PUT') as [[string, RequestInit]]
   expect(JSON.parse(String(init.body))).toMatchObject({ ...sent, timeZone: 'Asia/Tokyo' })
+})
+
+test('a page drawn again after the phone moved still keeps the moment of an untouched reminder', async () => {
+  const fetch = server()
+  const user = userEvent.setup()
+  const view = render(<EditReminder id="1" />)
+  await screen.findByLabelText('Title')
+  vi.stubEnv('TZ', 'Asia/Tokyo')
+  view.rerender(<EditReminder id="1" />)
+  await user.click(save())
+
+  const [[, init]] = calls(fetch, 'PUT') as [[string, RequestInit]]
+  expect(JSON.parse(String(init.body))).toMatchObject({ date: '2027-01-11', time: '02:00', timeZone: 'UTC' })
 })
 
 test('Cancel changes nothing', async () => {

@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.Socket;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
@@ -232,10 +233,12 @@ class ApiTest {
         assertThat(output.getAll()).doesNotContain(" ERROR ", " WARN ");
     }
 
-    @Test
-    void aConnectionDroppedWhileTheResponseLeavesIsNotAnError(CapturedOutput output) throws Exception {
+    // written by the controller, and by Spring's JSON writer: the two report a lost client differently
+    @ParameterizedTest
+    @ValueSource(strings = {"/test/endless", "/test/endless-json"})
+    void aConnectionDroppedWhileTheResponseLeavesIsNotAnError(String path, CapturedOutput output) throws Exception {
         Boom.ended.drainPermits();
-        try (var socket = open("GET /test/endless HTTP/1.1\r\n")) {
+        try (var socket = open("GET " + path + " HTTP/1.1\r\n")) {
             socket.getInputStream().readNBytes(100);
             socket.setSoLinger(true, 0); // a reset, as from a phone that lost its network
         }
@@ -362,6 +365,11 @@ class ApiTest {
                 for (int i = 0; i < 100_000; i++) {
                     response.getOutputStream().write(part);
                 }
+            }
+
+            @GetMapping("/test/endless-json")
+            List<String> endlessJson() {
+                return Collections.nCopies(100_000, "a".repeat(8192));
             }
 
             @PostMapping("/test/length")
