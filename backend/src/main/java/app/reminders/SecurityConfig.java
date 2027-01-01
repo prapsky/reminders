@@ -24,7 +24,7 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, UserRepository users) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, AccountUseCase accounts) throws Exception {
         return http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
@@ -34,7 +34,7 @@ class SecurityConfig {
                         .anyRequest().permitAll()) // the site's static files: the sign-in page must load signed out
                 .addFilterAfter(new BodyLimitFilter(), HeaderWriterFilter.class) // so a 413 has the headers too
                 // before the request is let in or refused, and after CSRF, which needs no database
-                .addFilterBefore(new OldPasswordFilter(users), AuthorizationFilter.class)
+                .addFilterBefore(new OldPasswordFilter(accounts), AuthorizationFilter.class)
                 .csrf(c -> c.spa())
                 .exceptionHandling(e -> e.authenticationEntryPoint(
                         (request, response, failure) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)))

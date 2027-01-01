@@ -1,5 +1,6 @@
 package app.reminders;
 
+import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +35,11 @@ class AccountService implements AccountUseCase {
     public long signUp(Credentials credentials) {
         return users.create(credentials.email(), passwords.encode(credentials.password()))
                 .orElseThrow(Refusal.EmailTaken::new);
+    }
+
+    @Override
+    public boolean passwordChanged(long userId, int passwordVersion) {
+        return !users.findPasswordVersion(userId).equals(Optional.of(passwordVersion));
     }
 
     /** The locks come first, in the order others take them; the sessions before the user, as signing out does. */

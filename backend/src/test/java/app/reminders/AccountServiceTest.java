@@ -38,4 +38,13 @@ class AccountServiceTest {
         assertThat(service.email(7)).isEqualTo("dewi@example.com");
         assertThatThrownBy(() -> service.email(8)).isInstanceOf(Refusal.SessionEnded.class);
     }
+
+    @Test
+    void thePasswordHasChangedForAnotherVersionAndForAUserWhoIsGone() {
+        when(users.findPasswordVersion(7)).thenReturn(Optional.of(3));
+
+        assertThat(service.passwordChanged(7, 3)).isFalse();
+        assertThat(service.passwordChanged(7, 2)).isTrue();
+        assertThat(service.passwordChanged(8, 0)).isTrue();
+    }
 }

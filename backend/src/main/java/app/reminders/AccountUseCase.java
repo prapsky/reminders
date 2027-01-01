@@ -8,6 +8,9 @@ interface AccountUseCase {
     /** The new user's id. Throws {@link Refusal.EmailTaken}. */
     long signUp(Credentials credentials);
 
+    /** Whether the password is no longer the one of this version; true too when the user is gone. */
+    boolean passwordChanged(long userId, int passwordVersion);
+
     /** Removes the user and everything of theirs. Nothing happens when they are gone already. */
     void delete(long userId);
 }

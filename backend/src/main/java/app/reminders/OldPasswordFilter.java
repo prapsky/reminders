@@ -5,7 +5,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Optional;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -14,10 +13,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * was still under way is stored afterwards, and is caught here at its first use.
  */
 class OldPasswordFilter extends OncePerRequestFilter {
-    private final UserRepository users;
+    private final AccountUseCase accounts;
 
-    OldPasswordFilter(UserRepository users) {
-        this.users = users;
+    OldPasswordFilter(AccountUseCase accounts) {
+        this.accounts = accounts;
     }
 
     @Override
@@ -25,7 +24,7 @@ class OldPasswordFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof CurrentUser user
-                && !users.findPasswordVersion(user.id()).equals(Optional.of(user.passwordVersion()))) {
+                && accounts.passwordChanged(user.id(), user.passwordVersion())) {
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();
         }
