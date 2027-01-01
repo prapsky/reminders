@@ -15,3 +15,4 @@ Done when:
 - [ ] No page scrolls sideways at 320, 390 and 430 px wide
 - [ ] A notification arrives in Chrome on localhost with the site's tab closed
 - [ ] The Home Screen guide shows for an iPhone profile in a browser tab
+- [ ] With text at 200% on a 320 px wide screen, the list page does not widen and "New reminder" does not break letter by letter (found in the check of ticket 24)
