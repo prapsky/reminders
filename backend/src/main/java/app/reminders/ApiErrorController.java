@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.Map;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -40,13 +41,17 @@ class ApiErrorController implements ErrorController {
     @ExceptionHandler
     void refusedByService(Refusal e, HttpServletRequest request, HttpServletResponse response) throws IOException {
         ApiException as = switch (e) {
-            case Refusal.NotFound _ -> ApiException.notFound();
-            case Refusal.EmailTaken _ -> ApiException.emailTaken();
-            case Refusal.WrongCredentials _ -> ApiException.wrongCredentials();
-            case Refusal.SessionEnded _ -> ApiException.signedOut();
-            case Refusal.LinkNotValid _ -> ApiException.linkNotValid();
-            case Refusal.TooManyAttempts r ->
-                    ApiException.tooManyAttempts(r.wait.plusNanos(999_999_999).toSeconds()); // rounded up
+            // also for what belongs to someone else
+            case Refusal.NotFound _ -> new ApiException(HttpStatus.NOT_FOUND, "not_found");
+            case Refusal.EmailTaken _ -> new ApiException(HttpStatus.CONFLICT, "email_taken");
+            case Refusal.WrongCredentials _ -> new ApiException(HttpStatus.UNAUTHORIZED, "wrong_credentials");
+            case Refusal.SessionEnded _ -> new ApiException(HttpStatus.UNAUTHORIZED, "signed_out");
+            case Refusal.LinkNotValid _ -> new ApiException(HttpStatus.BAD_REQUEST, "link_not_valid");
+            case Refusal.TooManyAttempts r -> {
+                var refusal = new ApiException(HttpStatus.TOO_MANY_REQUESTS, "too_many_attempts");
+                refusal.retryAfter = r.wait.plusNanos(999_999_999).toSeconds(); // rounded up
+                yield refusal;
+            }
         };
         refused(as, request, response);
     }

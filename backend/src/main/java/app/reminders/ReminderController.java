@@ -125,6 +125,6 @@ class ReminderController {
         } catch (NumberFormatException e) {
             // not a number, or more than a long holds
         }
-        throw ApiException.notFound();
+        throw new Refusal.NotFound();
     }
 }
