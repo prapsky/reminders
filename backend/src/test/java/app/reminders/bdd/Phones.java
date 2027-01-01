@@ -1,5 +1,7 @@
 package app.reminders.bdd;
 
+import app.reminders.FakePushService;
+import com.google.gson.Gson;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
@@ -72,6 +74,20 @@ public class Phones {
     /** A new phone has no session, so the loaded site shows the sign-in page. */
     static void waitForSignInPage(Page site) {
         site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign in")).waitFor();
+    }
+
+    /**
+     * Gives this signed-in site's session a phone on the fake push service, as PUT /api/phone from that browser does.
+     * What it is sent: {@code received()} of the result.
+     */
+    FakePushService.Phone allowNotifications(Page site) {
+        var phone = FakePushService.shared().newPhone();
+        var reply = AccountSteps.api(site, "PUT", "/api/phone",
+                new Gson().fromJson(phone.subscription(), Map.class));
+        if (reply.status() != 204) {
+            throw new AssertionError("the phone was not stored: " + reply.status());
+        }
+        return phone;
     }
 
     /** The site on this person's phone. */

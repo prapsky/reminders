@@ -43,7 +43,7 @@ class StartTest {
 
         assertThatThrownBy(() -> start(environment))
                 .hasMessage("Push settings are missing. Set the environment variables "
-                        + "REMINDERS_PUSH_PUBLIC_KEY, REMINDERS_PUSH_PRIVATE_KEY");
+                        + "REMINDERS_PUSH_PUBLIC_KEY, REMINDERS_PUSH_PRIVATE_KEY, REMINDERS_PUSH_SUBJECT");
     }
 
     @Test
@@ -55,7 +55,8 @@ class StartTest {
                 "spring.datasource.username", "none",
                 "spring.datasource.password", "",
                 "reminders.push.public-key", keys.publicKey(),
-                "reminders.push.private-key", keys.privateKey())));
+                "reminders.push.private-key", keys.privateKey(),
+                "reminders.push.subject", "mailto:reminders@example.com")));
 
         assertThatThrownBy(() -> start(environment))
                 .hasMessage("Mail settings are missing. Set the environment variables "

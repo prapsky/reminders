@@ -1,5 +1,6 @@
 package app.reminders.bdd;
 
+import app.reminders.Sender;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import java.time.LocalDateTime;
@@ -11,7 +12,10 @@ public class ClockSteps {
 
     private final Phones phones;
 
-    public ClockSteps(Phones phones) {
+    private final Sender sender;
+
+    public ClockSteps(Phones phones, Sender sender) {
+        this.sender = sender;
         this.phones = phones;
     }
 
@@ -26,9 +30,13 @@ public class ClockSteps {
         phones.setTime(LocalDateTime.parse(time, TIME).atZone(phones.zone()).toInstant());
     }
 
-    // shortcut: only moves the clock; the ticket that sends notifications must make this wait for the sender
+    /**
+     * Moves the clock and sends what is then due. Returns when the fake push service has answered every send, so a
+     * step after this one can also say that nothing was sent.
+     */
     @When("the time becomes {string}")
     public void theTimeBecomes(String time) {
         theTimeIs(time);
+        sender.sendDue();
     }
 }

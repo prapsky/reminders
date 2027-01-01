@@ -3,6 +3,7 @@ package app.reminders;
 import java.math.BigInteger;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
+import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.spec.ECPoint;
 import java.security.spec.ECPrivateKeySpec;
@@ -19,7 +20,9 @@ import org.springframework.core.env.Environment;
  * The server's VAPID key pair (PLAN.md decision 30) and the hosts a phone's endpoint may be on. A host entry is
  * {@code name} or {@code *.name}, with {@code :port} only for an endpoint on that port.
  */
-record PushSettings(String publicKey, String privateKey, List<String> allowedHosts) {
+record PushSettings(String publicKey, String privateKey, String subject, List<String> allowedHosts) {
+    /** Who a push service may write to about this server. */
+    private static final Pattern SUBJECT = Pattern.compile("mailto:[^\\s@]+@[^\\s@]+\\.[^\\s@]+|https://[^\\s/]+\\S*");
     private static final Pattern HOST =
             Pattern.compile("(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)*(:[1-9][0-9]{0,4})?");
 
@@ -27,7 +30,8 @@ record PushSettings(String publicKey, String privateKey, List<String> allowedHos
     static PushSettings from(Environment environment) {
         String publicKey = value(environment, "public-key");
         String privateKey = value(environment, "private-key");
-        String missing = Stream.of("public-key", "private-key")
+        String subject = value(environment, "subject");
+        String missing = Stream.of("public-key", "private-key", "subject")
                 .filter(name -> value(environment, name).isEmpty())
                 .map(PushSettings::variable)
                 .collect(Collectors.joining(", "));
@@ -35,6 +39,9 @@ record PushSettings(String publicKey, String privateKey, List<String> allowedHos
             throw new IllegalStateException("Push settings are missing. Set the environment variables " + missing);
         }
         checkPair(publicKey, privateKey);
+        if (!SUBJECT.matcher(subject).matches()) {
+            throw new IllegalStateException(variable("subject") + " must be mailto:name@domain or an https: address");
+        }
         List<String> hosts = Arrays.stream(value(environment, "allowed-hosts").split(",", -1))
                 .map(host -> host.strip().toLowerCase(Locale.ROOT))
                 .toList();
@@ -42,7 +49,7 @@ record PushSettings(String publicKey, String privateKey, List<String> allowedHos
             throw new IllegalStateException(variable("allowed-hosts")
                     + " must be a comma-separated list of host names, each name, *.name or name:port");
         }
-        return new PushSettings(publicKey, privateKey, hosts);
+        return new PushSettings(publicKey, privateKey, subject, hosts);
     }
 
     private static String value(Environment environment, String name) {
@@ -51,6 +58,14 @@ record PushSettings(String publicKey, String privateKey, List<String> allowedHos
 
     private static String variable(String name) {
         return "REMINDERS_PUSH_" + name.toUpperCase(Locale.ROOT).replace('-', '_');
+    }
+
+    PrivateKey signingKey() throws GeneralSecurityException {
+        return signingKey(new BigInteger(1, P256.decode(privateKey, 32)));
+    }
+
+    private static PrivateKey signingKey(BigInteger number) throws GeneralSecurityException {
+        return KeyFactory.getInstance("EC").generatePrivate(new ECPrivateKeySpec(number, P256.CURVE));
     }
 
     /** Signs with the one and verifies with the other. */
@@ -69,7 +84,7 @@ record PushSettings(String publicKey, String privateKey, List<String> allowedHos
         try {
             var keys = KeyFactory.getInstance("EC");
             var signature = Signature.getInstance("SHA256withECDSA");
-            signature.initSign(keys.generatePrivate(new ECPrivateKeySpec(number, P256.CURVE)));
+            signature.initSign(signingKey(number));
             byte[] signed = signature.sign();
             signature.initVerify(keys.generatePublic(new ECPublicKeySpec(point, P256.CURVE)));
             if (!signature.verify(signed)) {

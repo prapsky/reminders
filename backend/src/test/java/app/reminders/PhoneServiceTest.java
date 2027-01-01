@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class PhoneServiceTest {
     private final PhoneRepository phones = mock(PhoneRepository.class);
     private final PhoneService service =
-            new PhoneService(phones, new PushSettings("public-key", "private-key", List.of()));
+            new PhoneService(phones, new PushSettings("public-key", "private-key", "mailto:reminders@example.com", List.of()));
     private final PushSubscription phone = new PushSubscription("https://a/1", "p", "a");
 
     @Test

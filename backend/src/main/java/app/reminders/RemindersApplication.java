@@ -1,6 +1,8 @@
 package app.reminders;
 
+import java.net.http.HttpClient;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -20,6 +22,15 @@ public class RemindersApplication {
     @Bean
     Clock clock() {
         return Clock.systemUTC();
+    }
+
+    /** Reaches the push services. No redirects: an endpoint must not send the server elsewhere. */
+    @Bean
+    HttpClient pushHttpClient() {
+        return HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .build();
     }
 
     /** A number or a boolean where the contract says text is a 400, not text. */

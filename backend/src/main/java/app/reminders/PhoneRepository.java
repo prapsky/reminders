@@ -4,7 +4,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Runs within the transaction of {@link PhoneService}. */
+/** Writing a phone runs within the transaction of {@link PhoneService}. */
 @Repository
 class PhoneRepository {
     private final JdbcClient db;
@@ -29,6 +29,11 @@ class PhoneRepository {
 
     void delete(String session, String endpoint) {
         prepare(new DeleteReplacedPhonesQuery(session, endpoint).build()).update();
+    }
+
+    /** Removes the session's phone if it still has this endpoint (false: it has another by now). */
+    boolean deleteGone(String session, String endpoint) {
+        return prepare(new DeleteGonePhoneQuery(session, endpoint).build()).update() > 0;
     }
 
     void insert(String session, PushSubscription phone) {

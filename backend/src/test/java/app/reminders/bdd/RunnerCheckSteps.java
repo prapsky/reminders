@@ -3,6 +3,7 @@ package app.reminders.bdd;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.reminders.FakePushService;
 import com.microsoft.playwright.Page;
 import io.cucumber.java.en.Then;
 import java.time.Clock;
@@ -14,10 +15,21 @@ public class RunnerCheckSteps {
     private final Phones phones;
     private final Clock serverClock;
     private Page page;
+    private FakePushService.Phone pushed;
 
     public RunnerCheckSteps(Phones phones, Clock serverClock) {
         this.phones = phones;
         this.serverClock = serverClock;
+    }
+
+    @Then("runner: that phone has a subscription on the fake push service")
+    public void subscribes() {
+        pushed = phones.allowNotifications(phones.latest());
+    }
+
+    @Then("runner: the fake push service has been sent {int} notification(s) for that phone")
+    public void hasBeenSent(int count) {
+        assertThat(pushed.received()).hasSize(count);
     }
 
     @Then("runner: a phone in time zone {string} opens the site at phone size")

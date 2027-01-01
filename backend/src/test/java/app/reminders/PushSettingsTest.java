@@ -16,7 +16,8 @@ class PushSettingsTest {
         return new MockEnvironment()
                 .withProperty("reminders.push.public-key", publicKey)
                 .withProperty("reminders.push.private-key", privateKey)
-                .withProperty("reminders.push.allowed-hosts", hosts);
+                .withProperty("reminders.push.allowed-hosts", hosts)
+                .withProperty("reminders.push.subject", "mailto:reminders@example.com");
     }
 
     @Test
@@ -37,6 +38,9 @@ class PushSettingsTest {
         assertThatThrownBy(() -> PushSettings.from(environment("", " ", "fcm.googleapis.com")))
                 .hasMessage("Push settings are missing. Set the environment variables "
                         + "REMINDERS_PUSH_PUBLIC_KEY, REMINDERS_PUSH_PRIVATE_KEY");
+        assertThatThrownBy(() -> PushSettings.from(environment(KEYS.publicKey(), KEYS.privateKey(), "a.com")
+                        .withProperty("reminders.push.subject", " ")))
+                .hasMessage("Push settings are missing. Set the environment variables REMINDERS_PUSH_SUBJECT");
     }
 
     @Test
@@ -73,6 +77,16 @@ class PushSettingsTest {
     void anAllowedHostListThatIsNoneIsRefused(String hosts) {
         assertThatThrownBy(() -> PushSettings.from(environment(KEYS.publicKey(), KEYS.privateKey(), hosts)))
                 .hasMessageStartingWith("REMINDERS_PUSH_ALLOWED_HOSTS");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"reminders@example.com", "mailto:", "mailto:a b@example.com", "http://example.com", "https://"})
+    void aSubjectThatIsNeitherMailNorHttpsIsRefused(String subject) {
+        var environment = environment(KEYS.publicKey(), KEYS.privateKey(), "a.com")
+                .withProperty("reminders.push.subject", subject);
+
+        assertThatThrownBy(() -> PushSettings.from(environment))
+                .hasMessage("REMINDERS_PUSH_SUBJECT must be mailto:name@domain or an https: address");
     }
 
     @Test

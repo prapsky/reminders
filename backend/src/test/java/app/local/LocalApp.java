@@ -22,6 +22,10 @@ public class LocalApp {
         TestPostgres.start(data);
         // after the database: it is only made in an empty folder
         TestPostgres.usePushKeys(TestPushKeys.keptIn(data.resolve("push-keys.properties")));
+        // that sets a placeholder contact; a real one, which a real iPhone needs, comes from the shell
+        if (System.getenv("REMINDERS_PUSH_SUBJECT") != null) {
+            System.clearProperty("reminders.push.subject");
+        }
         TestMail.useSettings(TestMail.start(data.resolve("mail")).port());
         RemindersApplication.main(args);
     }

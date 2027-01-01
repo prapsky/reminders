@@ -65,7 +65,7 @@ record PhoneRequest(String endpoint, Keys keys) {
         return text;
     }
 
-    private static boolean isAllowed(String address, List<String> allowedHosts) {
+    static boolean isAllowed(String address, List<String> allowedHosts) {
         var parts = ENDPOINT.matcher(address);
         if (!parts.matches()) {
             return false;

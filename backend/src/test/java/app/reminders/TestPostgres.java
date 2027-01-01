@@ -18,6 +18,7 @@ public class TestPostgres implements LauncherSessionListener {
         postgres = start(null);
         usePushKeys(TestPushKeys.generate());
         TestMail.useSettings(1); // nothing listens there; a test that reads mail starts its own catcher
+        System.setProperty("reminders.sender.enabled", "false"); // tests say when due reminders are sent
     }
 
     @Override
@@ -33,6 +34,7 @@ public class TestPostgres implements LauncherSessionListener {
     public static void usePushKeys(TestPushKeys keys) {
         System.setProperty("reminders.push.public-key", keys.publicKey());
         System.setProperty("reminders.push.private-key", keys.privateKey());
+        System.setProperty("reminders.push.subject", "mailto:reminders@example.com"); // a placeholder contact
     }
 
     /** For tests that share the database: every table of the application is empty again, ids start at 1. */
