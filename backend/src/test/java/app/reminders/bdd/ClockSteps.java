@@ -37,6 +37,7 @@ public class ClockSteps {
     @When("the time becomes {string}")
     public void theTimeBecomes(String time) {
         theTimeIs(time);
+        phones.connect();
         sender.sendDue();
     }
 }

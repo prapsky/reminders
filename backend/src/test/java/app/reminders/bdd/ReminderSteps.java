@@ -55,6 +55,7 @@ public class ReminderSteps {
     }
 
     @Given("{word} has a reminder {string} for {string}")
+    @Given("{word} has a reminder {string} without a description for {string}")
     public void hasAReminderFor(String name, String title, String due) {
         var parts = due.split(" ");
         create(name, title, null, parts[0], parts[1]);

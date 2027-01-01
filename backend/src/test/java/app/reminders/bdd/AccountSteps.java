@@ -42,13 +42,23 @@ public class AccountSteps {
         createAccount(phones.open(name, ZoneId.of(zone)), address(name));
     }
 
-    // Real as far as the product goes today: only the browser permission. The notification tickets (22 to 26)
-    // add the push subscription that the site then sends to the server.
+    // Only the browser permission here: Chrome cannot subscribe to the fake push service, so Phones.connect() does
+    // that part when the time moves.
     @Given("that phone allows notifications")
     public void thatPhoneAllowsNotifications() {
         var site = phones.latest();
-        site.context().grantPermissions(List.of("notifications"));
+        phones.allow(site);
         assertThat(site.evaluate("Notification.permission")).isEqualTo("granted");
+    }
+
+    @Given("{word} is also signed in on a second phone that allows notifications")
+    public void isAlsoSignedInOnASecondPhone(String name) {
+        var site = phones.newPhone(phones.zone()).newPage();
+        site.navigate("/");
+        Phones.waitForSignInPage(site);
+        var account = Map.of("email", address(name), "password", PASSWORD);
+        assertThat(api(site, "POST", "/api/session", account).status()).isEqualTo(200);
+        phones.allow(site);
     }
 
     @Given("{string} has never used the site")
