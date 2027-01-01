@@ -50,3 +50,5 @@ What was decided while building, and why. Code and migrations cite these numbers
 | 54 | Before hosting, added to 21, 23, 28, 37: trust the proxy's HTTPS header so cookies get `Secure`; count IPv6 by /64; cap the sessions per user; measure the 1-minute rule again with two phones per user and slower push replies; unsubscribe the browser at sign-out | Security and spec review; none matters on localhost |
 | 57 | A page visit to an unknown address gets the site with status 404 instead of JSON | The check of ticket 42 found that nobody could reach the app's "Page not found" page |
 | 58 | An untouched date and time are sent in UTC | In an hour that occurs twice, the zone of the form moved the reminder one hour |
+| 59 | The backend is split by layer: `domain`, `application`, `adapter`, `config`, with features inside, repository interfaces in `application`, and a test that guards the direction (user, 2027-01-01; ticket 48) | In one package any class could use any other |
+| 60 | The move ends every session once (migration V10) | A session stores the full class name of the signed-in user; nothing is hosted yet, so this is the cheapest moment |
