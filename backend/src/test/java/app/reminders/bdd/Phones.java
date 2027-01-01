@@ -100,8 +100,7 @@ public class Phones {
         for (var site : allowed) {
             connected.computeIfAbsent(site, s -> {
                 var phone = allowNotifications(s);
-                phone.meanwhile(() -> arrivals.add(
-                        new Arrival(phone, phone.received().getLast(), clock.instant())));
+                phone.meanwhile(message -> arrivals.add(new Arrival(phone, message, clock.instant())));
                 return phone;
             });
         }

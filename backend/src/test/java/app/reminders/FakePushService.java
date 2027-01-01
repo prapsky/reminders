@@ -30,6 +30,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import javax.crypto.Cipher;
 import javax.crypto.KeyAgreement;
 import javax.crypto.Mac;
@@ -123,7 +124,7 @@ public final class FakePushService {
         private volatile Map<String, String> replyHeaders = Map.of();
         private volatile byte[] replyBody = new byte[0];
         private volatile boolean hangs;
-        private volatile Runnable meanwhile = () -> {};
+        private volatile Consumer<Message> meanwhile = message -> {};
 
         private Phone(String endpoint, TestPushKeys keys, String auth) {
             this.endpoint = endpoint;
@@ -161,8 +162,8 @@ public final class FakePushService {
             hangs = true;
         }
 
-        /** Runs while the sender waits for the answer. */
-        public void meanwhile(Runnable action) {
+        /** Runs while the sender waits for the answer, with the message of that request. */
+        public void meanwhile(Consumer<Message> action) {
             meanwhile = action;
         }
 
@@ -186,12 +187,13 @@ public final class FakePushService {
             exchange.getRequestHeaders().forEach((name, values) -> headers.put(name, values.getFirst()));
             checkVapid(headers.get("Authorization"), phone.endpoint);
             var json = JsonMapper.builder().build().readTree(decrypt(phone, body));
-            phone.received.add(new Message(
+            var message = new Message(
                     json.get("title").stringValue(),
                     json.has("body") ? json.get("body").stringValue() : null,
                     json.get("tag").stringValue(),
-                    headers));
-            phone.meanwhile.run();
+                    headers);
+            phone.received.add(message);
+            phone.meanwhile.accept(message);
             if (phone.hangs) {
                 waiting.await(60, TimeUnit.SECONDS);
             }

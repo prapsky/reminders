@@ -332,7 +332,7 @@ class SenderTest {
         var phone = phone(ani, "one");
         reminder(ani, "Dentist", null, DUE);
         var locked = new ArrayList<Object>();
-        phone.meanwhile(() -> {
+        phone.meanwhile(message -> {
             // each fails at once if the row is locked
             for (String table : List.of("deliveries", "reminders", "phones", "spring_session")) {
                 locked.addAll(db.sql("SELECT 1 FROM " + table + " FOR UPDATE NOWAIT").query(Integer.class).list());
@@ -371,7 +371,7 @@ class SenderTest {
         var old = phone(ani, "one");
         var renewed = PUSH.newPhone();
         old.answer(410);
-        old.meanwhile(() -> db.sql("UPDATE phones SET endpoint = :e, p256dh = :p, auth = :a")
+        old.meanwhile(message -> db.sql("UPDATE phones SET endpoint = :e, p256dh = :p, auth = :a")
                 .param("e", renewed.endpoint).param("p", renewed.p256dh).param("a", renewed.auth).update());
         reminder(ani, "Dentist", null, DUE);
 
@@ -467,7 +467,7 @@ class SenderTest {
         reminder(budi, "quick", null, DUE.plusSeconds(1)); // behind all of them in the queue
         at(DUE.plusSeconds(1));
         var deliveredWhileDeadHung = new CompletableFuture<Integer>();
-        alive.meanwhile(() -> deliveredWhileDeadHung.complete(
+        alive.meanwhile(message -> deliveredWhileDeadHung.complete(
                 dead.stream().mapToInt(phone -> phone.received().size()).sum()));
 
         sender(4, 2, 1, Duration.ofSeconds(3)).sendDue();
