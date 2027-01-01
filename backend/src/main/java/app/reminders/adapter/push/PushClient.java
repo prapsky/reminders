@@ -42,7 +42,7 @@ public class PushClient implements PushGateway {
     private final Duration timeout;
 
     @Autowired
-    public PushClient(HttpClient pushHttpClient, PushConfiguration settings, Clock clock) {
+    PushClient(HttpClient pushHttpClient, PushConfiguration settings, Clock clock) {
         this(pushHttpClient, settings, clock, Duration.ofSeconds(10));
     }
 

@@ -47,7 +47,7 @@ public class Sender {
         this(deliveries, phones, push, clock, 200, 75, 25);
     }
 
-    public Sender(DeliveryRepository deliveries, PhoneRepository phones, PushGateway push, Clock clock, int most,
+    Sender(DeliveryRepository deliveries, PhoneRepository phones, PushGateway push, Clock clock, int most,
             int mostPerHost, int claimAtOnce) {
         this.deliveries = deliveries;
         this.phones = phones;
