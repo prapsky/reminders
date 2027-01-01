@@ -41,7 +41,7 @@ class PasswordResetServiceTest {
     private final PasswordEncoder passwords = mock(PasswordEncoder.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
     private final MailQueue queue = mock(MailQueue.class);
-    private final Mailer mailer = mock(Mailer.class);
+    private final MailGateway mailer = mock(MailGateway.class);
     private final List<Runnable> queued = new ArrayList<>();
     private final PasswordResetService service = new PasswordResetService(users, links, requests, reminders,
             failures, passwords, new TransactionTemplate(transactions), queue, mailer,

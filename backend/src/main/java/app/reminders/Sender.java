@@ -30,7 +30,7 @@ public class Sender {
 
     private final DeliveryRepository deliveries;
     private final PhoneRepository phones;
-    private final PushClient push;
+    private final PushGateway push;
     private final Clock clock;
     private final int most;
     private final int mostPerHost;
@@ -46,11 +46,11 @@ public class Sender {
      * and, with claims of 25, none ever has more than 99: under the 100 streams a push service's connection allows.
      */
     @Autowired
-    Sender(DeliveryRepository deliveries, PhoneRepository phones, PushClient push, Clock clock) {
+    Sender(DeliveryRepository deliveries, PhoneRepository phones, PushGateway push, Clock clock) {
         this(deliveries, phones, push, clock, 200, 75, 25);
     }
 
-    Sender(DeliveryRepository deliveries, PhoneRepository phones, PushClient push, Clock clock, int most,
+    Sender(DeliveryRepository deliveries, PhoneRepository phones, PushGateway push, Clock clock, int most,
             int mostPerHost, int claimAtOnce) {
         this.deliveries = deliveries;
         this.phones = phones;
@@ -126,8 +126,7 @@ public class Sender {
             return;
         }
         String tag = "reminder-" + delivery.reminderId() + "-" + delivery.dueAt().getEpochSecond();
-        var reply = push.send(notification.phone(),
-                WebPush.message(notification.title(), notification.description(), tag));
+        var reply = push.send(notification.phone(), notification.title(), notification.description(), tag);
         var next = AfterPush.of(reply.outcome(), reply.retryAfter(), delivery.attempts());
         switch (next.step()) {
             case DONE -> deliveries.delete(delivery);
@@ -154,7 +153,7 @@ public class Sender {
         }
     }
 
-    private void failed(PushClient.Reply reply, Delivery delivery, String result) {
+    private void failed(PushGateway.Reply reply, Delivery delivery, String result) {
         failures.merge(reply.kind() + " at " + delivery.host() + ", " + result, 1, Integer::sum);
     }
 
@@ -171,6 +170,6 @@ public class Sender {
     @PreDestroy
     void close() {
         closing = true;
-        workers.close(); // waits for the sends under way, each at most the push client's time limit
+        workers.close(); // waits for the sends under way, each at most the push gateway's time limit
     }
 }

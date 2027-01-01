@@ -29,14 +29,7 @@ import org.springframework.stereotype.Component;
 
 /** One notification to one push service. The address came from a browser, so it is checked again before it is called. */
 @Component
-class PushClient {
-    /** {@code kind} says what happened without naming the phone; {@code retryAfter} is zero when not asked for. */
-    record Reply(PushOutcome outcome, String kind, Duration retryAfter) {
-        Reply(PushOutcome outcome, String kind) {
-            this(outcome, kind, Duration.ZERO);
-        }
-    }
-
+class PushClient implements PushGateway {
     private static final int MAX_REPLY = 16 * 1024; // only the status is used
     private static final String TTL = String.valueOf(Duration.ofDays(28).toSeconds());
 
@@ -55,6 +48,12 @@ class PushClient {
         this.settings = settings;
         this.clock = clock;
         this.timeout = timeout;
+    }
+
+    @Override
+    public Reply send(PushSubscription phone, String title, String description, String tag)
+            throws InterruptedException {
+        return send(phone, WebPush.message(title, description, tag));
     }
 
     Reply send(PushSubscription phone, byte[] message) throws InterruptedException {

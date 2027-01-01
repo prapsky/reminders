@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /** Sends one plain text mail over SMTP. Logs nothing. */
 @Component
-class Mailer {
+class Mailer implements MailGateway {
     private final JavaMailSenderImpl sender = new JavaMailSenderImpl();
     private final String from;
 
@@ -54,7 +54,8 @@ class Mailer {
      *
      * @throws MailNotSentException when the address is not exactly one address, or the server did not take the mail
      */
-    void send(String to, String subject, String text) {
+    @Override
+    public void send(String to, String subject, String text) {
         if (!MailSettings.isOneAddress(to)) {
             throw new MailNotSentException("the address is not valid");
         }
