@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** The users table and its repository, on PostgreSQL. */
 @SpringBootTest
 class UserRepositoryTest {
     @Autowired

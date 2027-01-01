@@ -55,7 +55,6 @@ class SecurityConfig {
         };
     }
 
-    /** No API path takes an upload, also one that reads no body. Runs after the login and CSRF checks. */
     @Bean
     WebMvcConfigurer noUploads() {
         var refuse = new HandlerInterceptor() {
@@ -91,8 +90,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/account", "/api/session",
                                 "/api/password-reset-requests", "/api/password-resets").permitAll()
                         .requestMatchers("/api/**").authenticated()
-                        .anyRequest().permitAll()) // the site's static files: the sign-in page must load signed out
-                .addFilterAfter(new BodyLimitFilter(), HeaderWriterFilter.class) // so a 413 has the headers too
+                        .anyRequest().permitAll())
+                .addFilterAfter(new BodyLimitFilter(), HeaderWriterFilter.class) // so that a 413 has the headers too
                 // before the request is let in or refused, and after CSRF, which needs no database
                 .addFilterBefore(new OldPasswordFilter(accounts), AuthorizationFilter.class)
                 .csrf(c -> c.spa())
@@ -102,7 +101,7 @@ class SecurityConfig {
                         .contentSecurityPolicy(p -> p.policyDirectives(CONTENT_SECURITY_POLICY))
                         .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))) // reset links carry a token
                 .requestCache(c -> c.disable()) // no session for a visitor who is only refused
-                .logout(l -> l.disable()) // signing out is DELETE /api/session
+                .logout(l -> l.disable())
                 .build();
     }
 }

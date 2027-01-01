@@ -24,7 +24,7 @@ class TestUsersTest {
     void fillsOneOfEachPerUserReplacesItsOwnAndLeavesADatabaseWithOtherUsersAlone() throws Exception {
         try (EmbeddedPostgres postgres = TestPostgres.start(null);
                 Connection db = postgres.getPostgresDatabase().getConnection()) {
-            TestUsers.requireNoOthers(db); // no tables yet
+            TestUsers.requireNoOthers(db);
             Flyway.configure().dataSource(postgres.getPostgresDatabase()).load().migrate();
             var due = Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
 
@@ -32,7 +32,7 @@ class TestUsersTest {
             var phones = TestUsers.fill(db, FakePushService.shared(), 2, due);
 
             assertEquals(2, phones.size());
-            TestUsers.requireNoOthers(db); // its own users are no reason to refuse
+            TestUsers.requireNoOthers(db);
             assertEquals(2, count(db, "SELECT count(*) FROM users WHERE email LIKE '%@load.example.test'"));
             assertEquals(2, count(db, """
                     SELECT count(*) FROM users u

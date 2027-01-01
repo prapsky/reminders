@@ -42,7 +42,7 @@ class MailQueueTest {
             slow();
         }
 
-        assertThat(queue.pending()).isEqualTo(102); // 2 being sent, 100 waiting
+        assertThat(queue.pending()).isEqualTo(102);
         assertThat(output).contains("The mail was not sent: too many are waiting");
         mailServerAnswers.countDown();
         idle();

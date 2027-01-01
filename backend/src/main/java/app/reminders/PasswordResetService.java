@@ -12,12 +12,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Reset links by mail (PLAN.md decisions 46 and 47). A token is in the mail and nowhere else. */
 @Service
 class PasswordResetService implements PasswordResetUseCase {
     private static final Duration LIFETIME = Duration.ofHours(1);
-    private static final int LINKS_PER_ACCOUNT = 3; // within one lifetime
-    private static final int REQUESTS_PER_ADDRESS = 20; // within the same time
+    private static final int LINKS_PER_ACCOUNT = 3;
+    private static final int REQUESTS_PER_ADDRESS = 20;
     private static final String SUBJECT = "Set a new password";
     private static final String TEXT = """
             Someone asked to set a new password for your Reminders account.
@@ -102,10 +101,7 @@ class PasswordResetService implements PasswordResetUseCase {
         }
     }
 
-    /**
-     * The password is hashed before the transaction, and only for a link that works. The locks come in the order a
-     * deletion of the account takes them, so that the two cannot deadlock.
-     */
+    /** Hashed outside the transaction. Locks in the order an account deletion takes them, to avoid a deadlock. */
     @Override
     public void reset(String token, String password) {
         byte[] hash = hash(token);
@@ -126,7 +122,6 @@ class PasswordResetService implements PasswordResetUseCase {
         });
     }
 
-    /** A token is 256 random bits, so one fast hash is enough: there is nothing to guess from it. */
     static byte[] hash(String token) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));

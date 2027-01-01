@@ -14,7 +14,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The sign_in_failures table and its repository, on PostgreSQL. */
 @SpringBootTest
 class SignInFailureRepositoryTest {
     private static final Instant NOW = Instant.parse("2027-01-11T09:00:00Z");
@@ -46,7 +45,6 @@ class SignInFailureRepositoryTest {
 
         assertThat(failures.count("a", "Émil@x", 2, NOW, UNTIL)).isTrue();
         assertThat(failures.expiresAt("a", "émil@x")).isEqualTo(UNTIL);
-        // the one that reaches the limit starts the wait again
         assertThat(failures.count("a", "ÉMIL@X", 2, later, later.plusSeconds(900))).isTrue();
         assertThat(failures.count("a", "émil@x", 2, later, later.plusSeconds(999))).isFalse();
         assertThat(failures.expiresAt("a", "émil@x")).isEqualTo(later.plusSeconds(900));
@@ -79,8 +77,7 @@ class SignInFailureRepositoryTest {
         failures.count("a", "new", 5, NOW, UNTIL.plusSeconds(1));
 
         transaction.executeWithoutResult(status -> {
-            failures.uncount("a", "held"); // locks the row until the end
-            // another connection; it must not wait for the lock
+            failures.uncount("a", "held");
             CompletableFuture.runAsync(() -> failures.deleteExpired(UNTIL))
                     .orTimeout(10, TimeUnit.SECONDS)
                     .join();

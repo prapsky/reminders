@@ -11,9 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class PasswordResetController {
-    /** The body as sent. */
     record LinkRequest(String email) {
-        /** The stripped email. */
         String toInput() {
             var credentials = new Credentials(email, null);
             String problem = credentials.invalidFields().get("email");
@@ -29,9 +27,7 @@ class PasswordResetController {
         }
     }
 
-    /** The body as sent. */
     record ResetRequest(String token, String password) {
-        /** @throws ApiException naming every invalid field */
         ResetRequest toInput() {
             var fields = new LinkedHashMap<String, String>();
             if (token == null || token.isBlank()) {

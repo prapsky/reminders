@@ -47,7 +47,6 @@ class WebPushTest {
         assertThat(utf8(WebPush.message("Dentist", null, "t"))).isEqualTo("{\"title\":\"Dentist\",\"tag\":\"t\"}");
     }
 
-    /** A push service takes 4096 bytes; 1000 emoji are 4000 bytes before encryption. */
     @Test
     void aLongDescriptionIsCutSoThatTheMessageFits() {
         String emoji = "😀";

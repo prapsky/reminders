@@ -4,7 +4,7 @@ import static app.reminders.UserTable.*;
 
 import java.util.Map;
 
-/** Capitals make no difference: the folding of the unique index on users, so that the index is used. */
+/** Folds capitals as the unique index on users does, so that the index is used. */
 record FindUserByEmailQuery(String email) {
     Query build() {
         String sql = """

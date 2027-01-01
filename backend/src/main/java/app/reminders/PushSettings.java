@@ -18,24 +18,16 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.core.env.Environment;
 
-/**
- * The server's VAPID key pair (PLAN.md decision 30) and the hosts a phone's endpoint may be on. A host entry is
- * {@code name} or {@code *.name}, with {@code :port} only for an endpoint on that port.
- */
+/** A host entry is {@code name} or {@code *.name}, with {@code :port} only for an endpoint on that port. */
 record PushSettings(String publicKey, String privateKey, String subject, List<String> allowedHosts) {
-    /** Who a push service may write to about this server. */
     private static final Pattern SUBJECT = Pattern.compile("mailto:[^\\s@]+@[^\\s@]+\\.[^\\s@]+|https://[^\\s/]+\\S*");
     private static final Pattern HOST =
             Pattern.compile("(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)*(:[1-9][0-9]{0,4})?");
 
-    /**
-     * The server will call this address, so only a form that every parser reads the same way is taken: printable
-     * ASCII without backslash and fragment, a plain host name, at most a port, then a path.
-     */
+    /** The server calls this address, so take only a form that every parser reads the same way. */
     private static final Pattern ENDPOINT =
             Pattern.compile("https://([A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*)(?::([1-9][0-9]{0,4}))?/[!-~&&[^\\\\#]]*");
 
-    /** @throws IllegalStateException saying what to set; it never repeats a key */
     static PushSettings from(Environment environment) {
         String publicKey = value(environment, "public-key");
         String privateKey = value(environment, "private-key");
@@ -77,7 +69,7 @@ record PushSettings(String publicKey, String privateKey, String subject, List<St
         String host = parts.group(1);
         String port = parts.group(2);
         try {
-            // the sender will use java.net.URI: it must see the same host, and nothing else in front of the path
+            // the sender uses java.net.URI: it must see the same host, and nothing else in front of the path
             var uri = new URI(address);
             if (!host.equals(uri.getHost()) || uri.getUserInfo() != null) {
                 return false;
@@ -92,7 +84,6 @@ record PushSettings(String publicKey, String privateKey, String subject, List<St
                     ? port == null || port.equals("443")
                     : entry.substring(colon + 1).equals(port);
             String wanted = colon < 0 ? entry : entry.substring(0, colon);
-            // "*.a.com": the dot stays, so there is a label more and it ends at a label boundary
             return samePort && (wanted.startsWith("*.") ? name.endsWith(wanted.substring(1)) : name.equals(wanted));
         });
     }
@@ -111,7 +102,6 @@ record PushSettings(String publicKey, String privateKey, String subject, List<St
         return KeyFactory.getInstance("EC").generatePrivate(new ECPrivateKeySpec(number, P256.CURVE));
     }
 
-    /** Signs with the one and verifies with the other. */
     private static void checkPair(String publicKey, String privateKey) {
         ECPoint point = P256.point(publicKey);
         if (point == null) {

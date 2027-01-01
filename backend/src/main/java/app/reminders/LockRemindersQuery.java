@@ -4,10 +4,7 @@ import static app.reminders.ReminderTable.*;
 
 import java.util.Map;
 
-/**
- * Locks one user's reminders to the end of the transaction. Taken before their deliveries are, which is the order a
- * reminder's deletion takes them in; the sender skips locked reminders.
- */
+/** Lock reminders before their deliveries: a reminder's deletion takes them in that order. */
 record LockRemindersQuery(long userId) {
     Query build() {
         return new Query(

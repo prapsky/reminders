@@ -23,17 +23,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerMapping;
 
 /**
- * Logs what nothing else handled, from a controller or a filter, once and in one line, and answers 500, or cuts the
- * response off when it has begun. A client that went away is no error. The line names classes and the database's
- * constraint only: a message may hold private values, and so may the request's address.
+ * Logs what nothing else handled, once and in one line, then answers 500, or cuts off a response that has begun.
+ * The line holds classes and the database constraint only: a message or the request's address may hold private values.
  *
- * <p>It runs on the error dispatch too: what failed the request can fail again there, and the container would answer
- * with its own page and log the whole error.
+ * <p>It runs on the error dispatch too: what failed the request can fail again there, and the container would then
+ * log the whole error.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class UnexpectedErrorFilter extends OncePerRequestFilter {
-    /** For a failure that Spring MVC would handle itself: the attribute that brings it here. */
     static final String FAILURE = UnexpectedErrorFilter.class.getName() + ".failure";
 
     private static final String LOGGED = UnexpectedErrorFilter.class.getName() + ".logged";
@@ -80,7 +78,7 @@ class UnexpectedErrorFilter extends OncePerRequestFilter {
         }
         if (response.isCommitted()) {
             if (isErrorReply(request)) {
-                return; // already cut off
+                return;
             }
             // Tomcat drops the connection without ending the response, and logs this only at debug level
             throw new CloseNowException();
@@ -89,7 +87,6 @@ class UnexpectedErrorFilter extends OncePerRequestFilter {
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             return;
         }
-        // the error reply itself failed, so ApiErrorController cannot write it
         response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.getOutputStream().write(SERVER_ERROR);
@@ -100,7 +97,6 @@ class UnexpectedErrorFilter extends OncePerRequestFilter {
         return request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) != null;
     }
 
-    /** The class of each cause, and the line of our own code nearest to the first of them. */
     private static String kinds(Throwable error) {
         var kinds = new ArrayList<String>();
         String at = "";

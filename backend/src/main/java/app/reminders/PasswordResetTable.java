@@ -1,6 +1,5 @@
 package app.reminders;
 
-/** The names of the password_resets table. */
 final class PasswordResetTable {
     static final String TABLE = "password_resets";
     static final String TOKEN_HASH = "token_hash";

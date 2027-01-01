@@ -55,7 +55,7 @@ class MailSettingsTest {
         "FROM, 'a@example.com,b@example.com', FROM",
         "USERNAME, '', USERNAME",
         "PASSWORD, '', PASSWORD",
-        "ENCRYPTION, none, ENCRYPTION" // a password would cross the network unencrypted
+        "ENCRYPTION, none, ENCRYPTION"
     })
     void refuseAValueThatCannotWork(String name, String value, String named) {
         variables.put("REMINDERS_MAIL_" + name, value);

@@ -4,7 +4,6 @@ import static app.reminders.UserTable.*;
 
 import java.util.Map;
 
-/** No row comes back when the email is taken: the unique index decides, also in a race. */
 record InsertUserQuery(String email, String passwordHash) {
     Query build() {
         String sql = """

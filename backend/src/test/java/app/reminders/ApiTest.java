@@ -215,7 +215,6 @@ class ApiTest {
         assertThat(output.getAll()).doesNotContain("secret cause");
     }
 
-    // the request line and headers, then the client goes away
     private Socket open(String head) throws IOException {
         var socket = new Socket("localhost", port);
         socket.getOutputStream().write((head + "Host: localhost\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
@@ -251,7 +250,6 @@ class ApiTest {
         assertThat(output.getAll()).doesNotContain(" ERROR ", " WARN ");
     }
 
-    // "broken pipe" alone does not say whose connection broke
     @Test
     void aBrokenPipeToTheDatabaseIsStillAnError(CapturedOutput output) throws Exception {
         var response = send(request("/test/database-pipe"));
@@ -272,7 +270,6 @@ class ApiTest {
 
     private static final String MULTIPART = "--x\r\nContent-Disposition: form-data; name=\"email\"\r\n\r\na\r\n--x--\r\n";
 
-    // without a boundary the container cannot read it; with one it is still no upload this app takes
     @ParameterizedTest
     @ValueSource(strings = {"multipart/form-data", "multipart/form-data; boundary=x", "multipart/mixed"})
     void aMultipartRequestGetsTheJsonError(String type, CapturedOutput output) throws Exception {
@@ -287,10 +284,8 @@ class ApiTest {
             var response = send(multipart.apply(path).POST(BodyPublishers.ofString(MULTIPART)));
             assertThat(response.statusCode() + " " + response.body()).as(path).isEqualTo(unsupported);
         }
-        // an endpoint that reads no body
         var health = send(multipart.apply("/api/health"));
         assertThat(health.statusCode() + " " + health.body()).isEqualTo(unsupported);
-        // what refuses earlier still does
         var signedOut = send(multipart.apply("/api/account").DELETE());
         assertThat(signedOut.statusCode() + " " + signedOut.body()).isEqualTo("401 " + SIGNED_OUT);
         var noToken = send(request("/api/session").header("Content-Type", type)
@@ -299,7 +294,6 @@ class ApiTest {
         assertThat(output.getAll()).doesNotContain(" ERROR ", "\tat ");
     }
 
-    // it fails on the request, and again on the way to the error reply
     @Test
     void aFilterThatAlsoFailsBeforeTheErrorReplyStillGivesTheJsonError(CapturedOutput output) throws Exception {
         var response = send(request("/test/filter-boom-twice"));
@@ -317,7 +311,7 @@ class ApiTest {
     @ValueSource(booleans = {false, true})
     void bodyOver64KilobytesIsTooLarge(boolean chunked) throws Exception {
         byte[] body = new byte[64 * 1024 + 1];
-        var publisher = chunked // a stream has no Content-Length
+        var publisher = chunked
                 ? BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(body))
                 : BodyPublishers.ofByteArray(body);
 
@@ -415,7 +409,6 @@ class ApiTest {
                 throw new IllegalStateException("secret cause");
             }
 
-            // the JSON writer fails after more than a buffer has left
             @GetMapping("/test/begun-json")
             List<Object> begunJson() {
                 return List.of("a".repeat(100_000), new Object() {

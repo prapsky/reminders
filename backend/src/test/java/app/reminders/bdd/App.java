@@ -19,7 +19,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-/** The real application, started once on a random port; every scenario begins with empty tables. */
 @CucumberContextConfiguration
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(App.ClockConfig.class)
@@ -32,7 +31,6 @@ public class App {
             return new TestClock();
         }
 
-        /** Notifications go to the fake push service: it is the only server this client trusts. */
         @Bean
         @Primary
         HttpClient fakePushClient() {
@@ -40,7 +38,6 @@ public class App {
         }
     }
 
-    /** Reset mails go to a catcher of this run; each process has a folder of its own under target/. */
     static final TestMail MAIL = TestMail.start(Path.of("target", "bdd-mail-" + UUID.randomUUID()));
 
     @DynamicPropertySource
@@ -63,6 +60,6 @@ public class App {
     public void reset() {
         FakePushService.shared().reset();
         TestPostgres.emptyTables(db);
-        clock.set(Instant.now()); // nothing is left over from the scenario before
+        clock.set(Instant.now());
     }
 }

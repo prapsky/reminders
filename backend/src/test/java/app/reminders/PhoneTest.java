@@ -24,7 +24,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.context.bean.override.convention.TestBean;
 
-/** GET /api/push-key and PUT /api/phone, with real sessions on real PostgreSQL. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class PhoneTest {
     @LocalServerPort
@@ -40,7 +39,7 @@ class PhoneTest {
     PushSettings settings;
 
     @TestBean
-    PasswordEncoder passwords; // many accounts; PasswordCostTest proves the real cost
+    PasswordEncoder passwords;
 
     static PasswordEncoder passwords() {
         return new BCryptPasswordEncoder(4);
@@ -56,13 +55,11 @@ class PhoneTest {
         TestPostgres.emptyTables(db);
     }
 
-    /** As PushSubscription.toJSON() writes it. */
     private static String phone(String endpoint) {
         return "{\"endpoint\":\"" + endpoint + "\",\"expirationTime\":null,\"keys\":{\"p256dh\":\"" + P256DH
                 + "\",\"auth\":\"" + AUTH + "\"}}";
     }
 
-    /** The user and the endpoint of every stored phone. */
     private List<String> phones() {
         return db.sql("""
                         SELECT u.email || ' ' || p.endpoint FROM phones p
@@ -111,7 +108,7 @@ class PhoneTest {
     void aPhoneMovesToTheUserWhoSignedInLast() throws Exception {
         save(signUp("ani"), FIRST);
 
-        save(signUp("budi"), FIRST); // the first session has not ended
+        save(signUp("budi"), FIRST);
 
         assertThat(phones()).containsExactly("budi@example.com " + FIRST);
     }
@@ -144,7 +141,7 @@ class PhoneTest {
         save(signUp("ani"), FIRST);
         db.sql("UPDATE spring_session SET expiry_time = 0").update();
 
-        sessions.cleanUpExpiredSessions(); // runs every minute by itself
+        sessions.cleanUpExpiredSessions();
 
         assertThat(db.sql("SELECT count(*) FROM phones").query(Long.class).single()).isZero();
     }
@@ -171,7 +168,6 @@ class PhoneTest {
         assertThat(signedOut.body()).isEqualTo("{\"error\":\"signed_out\",\"fields\":{}}");
     }
 
-    /** Starts them all at the same moment. */
     private static List<Integer> atOnce(List<Callable<HttpResponse<String>>> requests) throws Exception {
         var go = new CountDownLatch(1);
         try (var threads = Executors.newFixedThreadPool(requests.size())) {
@@ -230,7 +226,6 @@ class PhoneTest {
             var budi = signUp("budi" + round);
             save(ani, FIRST);
 
-            // the other user takes the endpoint over while its old owner signs out
             var statuses = atOnce(List.of(
                     () -> ani.delete("/api/session"),
                     () -> ani.put("/api/phone", phone(SECOND)),

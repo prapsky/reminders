@@ -17,10 +17,7 @@ class SessionRepository {
         return db.sql(query.sql()).params(query.params());
     }
 
-    /**
-     * The session's key, and until the transaction ends the session cannot be deleted. Empty = there is no such
-     * session (any more).
-     */
+    /** Until the transaction ends the session cannot be deleted. Empty = no such session. */
     Optional<String> hold(String sessionId) {
         return prepare(new HoldSessionQuery(sessionId).build()).query(String.class).optional();
     }

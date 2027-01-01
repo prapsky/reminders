@@ -48,11 +48,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Resetting a password over HTTP, with real PostgreSQL and a real mail server on this computer. */
 @ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class PasswordResetTest {
-    private static final Path FOLDER = folder(); // under target/, which a clean build empties
+    private static final Path FOLDER = folder();
     private static final TestMail MAIL = TestMail.start(FOLDER);
     private static final String TOKEN = "3f1c9a52-6f0e-4a4e-9d55-2f4b8f7d0c11";
     private static final Instant START = Instant.parse("2027-01-11T09:00:00Z");
@@ -87,7 +86,7 @@ class PasswordResetTest {
     TransactionTemplate transaction;
 
     @TestBean
-    PasswordEncoder passwords; // PasswordCostTest proves the real cost
+    PasswordEncoder passwords;
 
     static PasswordEncoder passwords() {
         return new BCryptPasswordEncoder(4);
@@ -120,7 +119,6 @@ class PasswordResetTest {
                 Files.delete(file);
             }
         } catch (java.nio.file.NoSuchFileException nothingSentYet) {
-            // the catcher makes the folder with its first mail
         }
         after(Duration.ZERO);
     }
@@ -173,7 +171,7 @@ class PasswordResetTest {
         assertThat(response.body()).isEqualTo("{}");
         assertThat(mails()).singleElement().satisfies(mail -> {
             String token = tokenIn(mail);
-            assertThat(token).hasSize(43); // 256 bits
+            assertThat(token).hasSize(43);
             assertThat(mail).isEqualTo("""
                     To: Dewi@Example.com
                     From: reminders@localhost.localdomain
@@ -218,7 +216,6 @@ class PasswordResetTest {
         return new SignedInClient(port, cookie.substring(0, cookie.indexOf(';')));
     }
 
-    /** Asks for a link and takes the token from the newest mail. */
     private String link(String email) throws Exception {
         var before = mails();
         assertThat(ask(email).statusCode()).isEqualTo(202);
@@ -375,10 +372,6 @@ class PasswordResetTest {
                 .containsExactlyInAnyOrder(204, 400);
     }
 
-    /**
-     * The password has been checked and the session is not stored yet: a reset that ends now cannot see the session,
-     * which must count no more all the same.
-     */
     @Test
     void aSignInThatOverlapsTheResetGivesNoSessionThatWorks() throws Exception {
         SignedInClient.signUp(port, "dewi@example.com");
@@ -392,7 +385,7 @@ class PasswordResetTest {
 
         var signedIn = signIn("dewi@example.com", "abcd1234");
 
-        assertThat(signedIn.statusCode()).isEqualTo(200); // the password was right when it was looked at
+        assertThat(signedIn.statusCode()).isEqualTo(200);
         var session = client(signedIn);
         assertThat(session.get("/api/account").statusCode()).isEqualTo(401);
         assertThat(session.get("/api/reminders").statusCode()).isEqualTo(401);
@@ -400,7 +393,6 @@ class PasswordResetTest {
         assertThat(rows("users")).isEqualTo(1);
     }
 
-    /** Both wait for the same lock, in the order they came. */
     @ParameterizedTest
     @CsvSource({"true, 204, 400", "false, 204, 204"})
     void aResetAndADeletionAtTheSameMomentFailNeither(boolean deletionFirst, int first, int second) throws Exception {
@@ -427,7 +419,6 @@ class PasswordResetTest {
         var task = new FutureTask<>(call);
         Thread.ofVirtual().start(task);
         long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
-        // outside the transaction's connection the count is the same
         while (db.sql("SELECT count(*) FROM pg_locks WHERE NOT granted").query(Integer.class).single() < waiting) {
             assertThat(task.isDone()).as("ended without waiting").isFalse();
             assertThat(System.nanoTime()).as("not waiting").isLessThan(deadline);
@@ -459,7 +450,7 @@ class PasswordResetTest {
 
         after(Duration.ofHours(1));
         link("dewi@example.com");
-        assertThat(rows("password_resets")).isEqualTo(1); // the expired ones are gone
+        assertThat(rows("password_resets")).isEqualTo(1);
     }
 
     @Test
@@ -503,7 +494,6 @@ class PasswordResetTest {
         assertThat(rows("password_reset_requests")).isEqualTo(1);
     }
 
-    /** A mail server that never answers, and one that refuses: the reply is the same and does not wait. */
     @Test
     void theReplyDoesNotWaitForTheMailServerNorShowItsFailure(CapturedOutput output) throws Exception {
         SignedInClient.signUp(port, "dewi@example.com");
@@ -519,13 +509,12 @@ class PasswordResetTest {
 
         assertThat(response.statusCode()).isEqualTo(202);
         assertThat(response.body()).isEqualTo("{}");
-        assertThat(queue.pending()).isEqualTo(1); // still at it
+        assertThat(queue.pending()).isEqualTo(1);
         mailServerAnswers.countDown();
         idle();
         assertThat(output).contains("The mail was not sent: SocketTimeoutException");
     }
 
-    /** Also at debug and trace level, where Spring and the database driver name what they were given. */
     @Test
     void theTokenAndThePasswordAreInNoLog(CapturedOutput output) throws Exception {
         SignedInClient.signUp(port, "dewi@example.com");
@@ -547,11 +536,10 @@ class PasswordResetTest {
             }
         }
 
-        assertThat(output).contains("ResetRequest"); // the logs were really on
+        assertThat(output).contains("ResetRequest");
         assertThat(output).doesNotContain(token).doesNotContain("new password");
     }
 
-    /** The service has no way to the request's headers; this shows that nothing else puts them in. */
     @Test
     void theLinkStartsWithTheSettingWhateverHostTheRequestNames() throws Exception {
         SignedInClient.signUp(port, "dewi@example.com");

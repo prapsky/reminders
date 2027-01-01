@@ -18,9 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class ReminderController {
-    /** The query parameters as text, so that every invalid one is named. null or empty = not sent. */
     record ListRequest(String limit, String offset) {
-        /** @throws ApiException naming every invalid parameter */
         ListRemindersUseCase.Input toInput(long userId) {
             var fields = new LinkedHashMap<String, String>();
             if (sent(limit) && !(isWholeNumber(limit) && inLimitRange(Integer.parseInt(limit)))) {
@@ -39,12 +37,10 @@ class ReminderController {
             return text != null && !text.isEmpty();
         }
 
-        /** null = not sent. */
         private static Integer number(String text) {
             return sent(text) ? Integer.valueOf(text) : null;
         }
 
-        /** 0 or more, and small enough for an int. */
         private static boolean isWholeNumber(String text) {
             return text.matches("\\d{1,9}");
         }
@@ -99,7 +95,6 @@ class ReminderController {
         return ReminderResponse.from(reminders.get(user.id(), reminderId(id)));
     }
 
-    /** The body is checked before the id is used, so a 400 is the same whoever's reminder the id is. */
     @PutMapping("/api/reminders/{id}")
     ReminderResponse change(
             @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user,
@@ -115,15 +110,13 @@ class ReminderController {
         reminders.delete(user.id(), reminderId(id));
     }
 
-    /** Text that cannot be an id is "not found" like any other id, not a 400. */
     private static long reminderId(String text) {
         try {
             long id = Long.parseLong(text);
             if (id > 0 && text.charAt(0) != '+') {
                 return id;
             }
-        } catch (NumberFormatException e) {
-            // not a number, or more than a long holds
+        } catch (NumberFormatException notAnId) {
         }
         throw new Refusal.NotFound();
     }

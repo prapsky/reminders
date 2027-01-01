@@ -1,6 +1,5 @@
 package app.reminders;
 
-/** The names of the sessions table (Spring Session's own). */
 final class SessionTable {
     static final String TABLE = "spring_session";
     /** Stays the same for the life of a session; what a phone and a delivery point at. */

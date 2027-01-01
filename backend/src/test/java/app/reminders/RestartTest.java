@@ -8,14 +8,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** The local start keeps its data: the README promises that a restart does not start empty. */
 class RestartTest {
     @TempDir
     Path data;
 
     @Test
     void dataIsStillThereAfterARestart() throws Exception {
-        // start() points the application at its database; the other tests need theirs back
         var settings = (Properties) System.getProperties().clone();
         try {
             try (var postgres = TestPostgres.start(data)) {

@@ -21,17 +21,17 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Accounts and sessions. A name's address is name@example.com unless the step says another. */
 public class AccountSteps {
-    private static final String PASSWORD = "abcd1234"; // 8 characters, the shortest allowed
+    private static final String PASSWORD = "abcd1234";
+    private static final int FAILURES_BEFORE_WAIT = 5;
     private static final Map<String, String> FIELD_LABELS = Map.of("email", "Email", "password", "Password");
 
     private final Phones phones;
     private final JdbcClient db;
-    private final List<String> accounts = new ArrayList<>(); // the addresses the Given steps gave an account
-    private Response signUp; // the server's answer to the last use of the create-account page
-    private Attempt attempt; // what was last typed into the sign-in page
-    private Response answer; // and what the server answered
+    private final List<String> addressesWithAccount = new ArrayList<>();
+    private Response signUpAnswer;
+    private Attempt lastAttempt;
+    private Response signInAnswer;
 
     public AccountSteps(Phones phones, JdbcClient db) {
         this.phones = phones;
@@ -79,7 +79,7 @@ public class AccountSteps {
         createAccount(site, address(name));
         assertThat(api(site, "DELETE", "/api/session", null).status()).isEqualTo(204);
         assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(401);
-        site.navigate("/"); // the site as a signed-out person finds it
+        site.navigate("/");
         Phones.waitForSignInPage(site);
     }
 
@@ -90,9 +90,9 @@ public class AccountSteps {
 
     @Then("an account is created for {word}")
     public void anAccountIsCreatedFor(String name) {
-        assertThat(signUp.status()).isEqualTo(201);
-        accounts.add(address(name));
-        assertThat(userAddresses()).containsExactlyElementsOf(accounts);
+        assertThat(signUpAnswer.status()).isEqualTo(201);
+        addressesWithAccount.add(address(name));
+        assertThat(userAddresses()).containsExactlyElementsOf(addressesWithAccount);
     }
 
     @Then("{word} is signed in and sees an empty list")
@@ -119,7 +119,6 @@ public class AccountSteps {
         hasSignedOut(name);
     }
 
-    /** The account is made elsewhere; on the shared phone this person only signs in, on the sign-in page. */
     @Given("{string} has signed in on the same phone")
     public void hasSignedInOnTheSamePhone(String name) {
         var elsewhere = phones.newPhone(phones.zone()).newPage();
@@ -133,8 +132,7 @@ public class AccountSteps {
 
     @When("{word} deletes their account")
     public void deletesTheirAccount(String name) {
-        phones.connect(); // subscribed before the deletion, or "no notification" afterwards would prove nothing
-        // and everything is there to be deleted
+        phones.connect();
         assertThat(rows()).containsEntry("users", 1L).containsEntry("reminders", 1L).containsEntry("phones", 1L)
                 .containsEntry("spring_session", 1L);
         var site = phones.of(name);
@@ -151,7 +149,6 @@ public class AccountSteps {
         Phones.waitForSignInPage(site);
     }
 
-    /** Ani is the only user, so no row may be left in any table there is. */
     @Then("{word}'s account and reminders are permanently deleted")
     public void accountAndRemindersArePermanentlyDeleted(String name) {
         assertThat(rows()).containsKeys("users", "reminders", "phones", "deliveries", "spring_session")
@@ -160,7 +157,6 @@ public class AccountSteps {
         assertThat(useTheSignInPage(site, new Attempt(address(name), PASSWORD)).status()).isEqualTo(401);
     }
 
-    /** Table to number of rows, without the migration history. */
     private Map<String, Long> rows() {
         var rows = new LinkedHashMap<String, Long>();
         db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'")
@@ -172,41 +168,39 @@ public class AccountSteps {
 
     @When("{word} signs in with their email and password")
     public void signsInWithTheirEmailAndPassword(String name) {
-        answer = useTheSignInPage(phones.of(name), new Attempt(address(name), PASSWORD));
-        assertThat(answer.status()).isEqualTo(200);
+        signInAnswer = useTheSignInPage(phones.of(name), new Attempt(address(name), PASSWORD));
+        assertThat(signInAnswer.status()).isEqualTo(200);
     }
 
     @When("{word} signs in with a wrong password")
     public void signsInWithAWrongPassword(String name) {
-        attempt = new Attempt(address(name), "wrong-password");
-        answer = useTheSignInPage(phones.of(name), attempt);
+        lastAttempt = new Attempt(address(name), "wrong-password");
+        signInAnswer = useTheSignInPage(phones.of(name), lastAttempt);
     }
 
     @When("{word} signs in with an email that has no account")
     public void signsInWithAnEmailThatHasNoAccount(String name) {
-        attempt = new Attempt("nobody@example.com", PASSWORD);
-        assertThat(userAddresses()).doesNotContain(attempt.email());
-        answer = useTheSignInPage(phones.of(name), attempt);
+        lastAttempt = new Attempt("nobody@example.com", PASSWORD);
+        assertThat(userAddresses()).doesNotContain(lastAttempt.email());
+        signInAnswer = useTheSignInPage(phones.of(name), lastAttempt);
     }
 
     @Then("{word} stays signed out and can try again")
     public void staysSignedOutAndCanTryAgain(String name) {
         var site = phones.of(name);
-        assertThat(answer.status()).isEqualTo(401);
+        assertThat(signInAnswer.status()).isEqualTo(401);
         assertThat(site).hasURL(Pattern.compile("/sign-in$"));
         assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(401);
-        // a second try reaches the server again
-        assertThat(useTheSignInPage(site, attempt).status()).isEqualTo(401);
+        assertThat(useTheSignInPage(site, lastAttempt).status()).isEqualTo(401);
     }
 
     @Then("{word} sees a message that does not say which of the two was wrong")
     public void seesAMessageThatDoesNotSayWhichWasWrong(String name) {
         var site = phones.of(name);
-        assertThat(answer.text()).isEqualTo("{\"error\":\"wrong_credentials\",\"fields\":{}}");
+        assertThat(signInAnswer.text()).isEqualTo("{\"error\":\"wrong_credentials\",\"fields\":{}}");
         assertThat(site.getByRole(AriaRole.ALERT)).hasText("The email address or password is not correct.");
         assertThat(field(site, "Email")).not().hasAttribute("aria-invalid", "true");
         assertThat(field(site, "Password")).not().hasAttribute("aria-invalid", "true");
-        // and the right pair still gets in
         assertThat(useTheSignInPage(site, new Attempt(address(name), PASSWORD)).status()).isEqualTo(200);
         assertThat(signOutButton(site)).isVisible();
     }
@@ -223,14 +217,14 @@ public class AccountSteps {
 
     @Then("no account is created")
     public void noAccountIsCreated() {
-        assertThat(signUp.status()).isEqualTo(400);
-        assertThat(userAddresses()).containsExactlyElementsOf(accounts);
+        assertThat(signUpAnswer.status()).isEqualTo(400);
+        assertThat(userAddresses()).containsExactlyElementsOf(addressesWithAccount);
     }
 
     @Then("no second account is created")
     public void noSecondAccountIsCreated() {
-        assertThat(signUp.status()).isEqualTo(409);
-        assertThat(userAddresses()).containsExactlyElementsOf(accounts);
+        assertThat(signUpAnswer.status()).isEqualTo(409);
+        assertThat(userAddresses()).containsExactlyElementsOf(addressesWithAccount);
     }
 
     @Then("{word} sees that the {word} is wrong")
@@ -241,7 +235,6 @@ public class AccountSteps {
                 new Page.GetByLabelOptions().setExact(true));
         assertThat(wrong).hasAttribute("aria-invalid", "true");
         assertThat(other).not().hasAttribute("aria-invalid", "true");
-        // the message is at that field, on screen, and read with it
         var message = site.locator(".field").filter(new Locator.FilterOptions().setHas(wrong))
                 .locator(".error");
         assertThat(message).isVisible();
@@ -262,9 +255,9 @@ public class AccountSteps {
 
     @When("{word} signs in with a wrong password too many times")
     public void signsInWithAWrongPasswordTooManyTimes(String name) {
-        for (int i = 0; i < 5; i++) { // PLAN.md decision 9
+        for (int i = 0; i < FAILURES_BEFORE_WAIT; i++) {
             signsInWithAWrongPassword(name);
-            assertThat(answer.status()).as("attempt %d", i + 1).isEqualTo(401);
+            assertThat(signInAnswer.status()).as("attempt %d", i + 1).isEqualTo(401);
         }
     }
 
@@ -275,20 +268,18 @@ public class AccountSteps {
         var refused = useTheSignInPage(site, right);
         assertThat(refused.status()).isEqualTo(429);
         assertThat(refused.text()).contains("too_many_attempts");
-        assertThat(refused.headerValue("retry-after")).isEqualTo("900"); // the clock stands still
+        assertThat(refused.headerValue("retry-after")).isEqualTo("900");
         assertThat(site.getByRole(AriaRole.ALERT))
                 .hasText("Too many failed sign-ins. Try again in 15 minutes.");
         assertThat(api(site, "GET", "/api/account", null).status()).isEqualTo(401);
-        // and it is a wait, not a locked account
         phones.setTime(phones.now().plus(Duration.ofMinutes(15)));
         assertThat(useTheSignInPage(site, right).status()).isEqualTo(200);
         assertThat(signOutButton(site)).isVisible();
     }
 
-    /** The email and password on the sign-in page, sent with its button; the server's answer. */
-    private static Response useTheSignInPage(Page site, Attempt attempt) {
-        field(site, "Email").fill(attempt.email());
-        field(site, "Password").fill(attempt.password());
+    private static Response useTheSignInPage(Page site, Attempt lastAttempt) {
+        field(site, "Email").fill(lastAttempt.email());
+        field(site, "Password").fill(lastAttempt.password());
         return site.waitForResponse(
                 r -> r.url().endsWith("/api/session") && r.request().method().equals("POST"),
                 () -> site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign in")).click());
@@ -313,14 +304,14 @@ public class AccountSteps {
     private void createAccount(Page site, String email) {
         var created = api(site, "POST", "/api/account", Map.of("email", email, "password", PASSWORD));
         assertThat(created.status()).isEqualTo(201);
-        accounts.add(email);
+        addressesWithAccount.add(email);
     }
 
     private void useTheCreateAccountPage(Page site, String email, String password) {
         site.navigate("/sign-up");
         site.getByLabel("Email", new Page.GetByLabelOptions().setExact(true)).fill(email);
         site.getByLabel("Password", new Page.GetByLabelOptions().setExact(true)).fill(password);
-        signUp = site.waitForResponse(
+        signUpAnswer = site.waitForResponse(
                 r -> r.url().endsWith("/api/account") && r.request().method().equals("POST"),
                 () -> site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Create account")).click());
     }
@@ -329,9 +320,8 @@ public class AccountSteps {
 
     record ApiAnswer(int status) {}
 
-    /** A request from the phone's own page: its cookies and its CSRF token, as the site sends them. */
     static ApiAnswer api(Page site, String method, String path, Map<String, String> body) {
-        var answer = (Map<?, ?>) site.evaluate("""
+        var signInAnswer = (Map<?, ?>) site.evaluate("""
                 async ([method, path, body]) => {
                   const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? ''
                   const response = await fetch(path, {
@@ -342,6 +332,6 @@ public class AccountSteps {
                   return { status: response.status }
                 }
                 """, Arrays.asList(method, path, body));
-        return new ApiAnswer((Integer) answer.get("status"));
+        return new ApiAnswer((Integer) signInAnswer.get("status"));
     }
 }

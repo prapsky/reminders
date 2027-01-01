@@ -3,7 +3,6 @@ package app.reminders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** A session has one phone and an endpoint one session: the newest wins (PLAN.md decision 31). */
 @Service
 class PhoneService implements PhoneUseCase {
     private final PhoneRepository phones;
@@ -16,8 +15,8 @@ class PhoneService implements PhoneUseCase {
     }
 
     /**
-     * One writer at a time, because two at the same moment would both find nothing to replace. The lock comes before
-     * the session's: a sign-out holds the session and then wants the phone.
+     * One writer at a time: two at the same moment would both find nothing to replace. This lock comes before the
+     * session's, because a sign-out holds the session and then wants the phone.
      */
     @Override
     @Transactional

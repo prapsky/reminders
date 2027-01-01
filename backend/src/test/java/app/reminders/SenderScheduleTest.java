@@ -15,7 +15,6 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-/** The application as it runs: a due reminder goes out with nobody asking, from a reminder saved over HTTP. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext // its sender must not run on into other tests
 class SenderScheduleTest {
@@ -62,7 +61,6 @@ class SenderScheduleTest {
                         {"title":"Dentist","description":null,"date":"2099-01-10","time":"09:00","timeZone":"Asia/Jakarta"}""")
                 .statusCode()).isEqualTo(201);
 
-        // as if that moment were two seconds away
         db.sql("UPDATE reminders SET due_at = now() + interval '2 seconds'").update();
 
         var until = System.nanoTime() + Duration.ofSeconds(20).toNanos();

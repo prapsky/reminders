@@ -30,7 +30,6 @@ class PhoneRepositoryTest {
     @BeforeEach
     void twoSessions() {
         TestPostgres.emptyTables(db);
-        // users 1 to 3: a session of a user who is not there does not stay
         db.sql("INSERT INTO users (email, password_hash) SELECT n || '@example.com', 'x' FROM generate_series(1, 3) n")
                 .update();
         for (String n : List.of("1", "2")) {
@@ -92,7 +91,7 @@ class PhoneRepositoryTest {
     @Test
     void theOldPhoneStaysWhenTheNewOneCannotBeStored() {
         phones.insert("key-1", phone("a"));
-        var unstorable = new PushSubscription("a", "\u0000", "a"); // PostgreSQL holds no U+0000
+        var unstorable = new PushSubscription("a", "\u0000", "a");
 
         assertThatThrownBy(() -> service.save("id-2", unstorable)).isInstanceOf(DataIntegrityViolationException.class);
 

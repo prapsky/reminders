@@ -17,7 +17,6 @@ class DatabaseTest {
         assertThat(db.sql("SELECT version()").query(String.class).single()).startsWith("PostgreSQL 18.");
     }
 
-    /** Otherwise the server's own log repeats the values of a refused row, a phone's keys among them. */
     @Test
     void theServerLogsNoRowValues() {
         assertThat(db.sql("SHOW log_error_verbosity").query(String.class).single()).isEqualTo("terse");

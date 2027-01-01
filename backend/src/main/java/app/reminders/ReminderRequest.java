@@ -10,17 +10,12 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
-/** ReminderInput of CONTRACT.md as sent: the one place with its field rules, for every endpoint that takes it. */
 record ReminderRequest(String title, String description, String date, String time, String timeZone) {
     private static final int MAX_TITLE = 100;
     private static final int MAX_DESCRIPTION = 1000;
     private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     private static final Pattern TIME = Pattern.compile("\\d{2}:\\d{2}");
 
-    /**
-     * @param now the reminder must be due later than this
-     * @throws ApiException naming every invalid field
-     */
     ReminderInput toInput(Instant now) {
         var fields = new LinkedHashMap<String, String>();
         var input = read(now, fields);
@@ -70,7 +65,6 @@ record ReminderRequest(String title, String description, String date, String tim
         }
     }
 
-    /** null, with the field named, when the value is not sent or the parser does not accept it. */
     private static <T> T read(Map<String, String> fields, String field, String raw, Function<String, T> parser) {
         String text = Spaces.strip(raw);
         if (text.isEmpty()) {
@@ -80,8 +74,7 @@ record ReminderRequest(String title, String description, String date, String tim
         T value = null;
         try {
             value = parser.apply(text);
-        } catch (DateTimeException e) {
-            // such as 30 February or 24:00
+        } catch (DateTimeException noSuchValue) {
         }
         if (value == null) {
             fields.put(field, "not_valid");

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
-/** Migrations on a database that holds rows already, in a schema of its own. */
 class MigrationTest {
     private static final String SCHEMA = "upgrade_check";
 

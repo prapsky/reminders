@@ -8,11 +8,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.core.env.Environment;
 
-/** Where mail goes (PLAN.md decision 12): plain SMTP. Username and password are empty for a server without them. */
 record MailSettings(String host, int port, String username, String password, Encryption encryption, String from) {
     enum Encryption { NONE, STARTTLS, TLS }
 
-    /** @throws IllegalStateException saying what to set; it never repeats a value */
     static MailSettings from(Environment environment) {
         String missing = Stream.of("host", "port", "from", "encryption")
                 .filter(name -> value(environment, name).isEmpty())
@@ -50,7 +48,6 @@ record MailSettings(String host, int port, String username, String password, Enc
         return new MailSettings(host, Integer.parseInt(port), username, password, encryption, from);
     }
 
-    /** Exactly one plain address: no name, no list or group, and no line break to add a header with. */
     static boolean isOneAddress(String text) {
         if (text.chars().anyMatch(Character::isISOControl)) {
             return false;

@@ -2,7 +2,6 @@ package app.reminders;
 
 import java.util.List;
 
-/** What the controller sees of the list. */
 interface ListRemindersUseCase {
     /** null = not sent. */
     record Input(long userId, Integer limit, Integer offset) {}

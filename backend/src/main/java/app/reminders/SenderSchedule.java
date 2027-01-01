@@ -5,7 +5,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** Looks every second for what is due. Tests switch it off and call the sender themselves. */
 @Configuration
 @EnableScheduling
 @ConditionalOnBooleanProperty(name = "reminders.sender.enabled", matchIfMissing = true)

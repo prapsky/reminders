@@ -5,7 +5,6 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The reset links. Of a link's token only the hash is ever here. */
 @Repository
 class PasswordResetRepository {
     private final JdbcClient db;

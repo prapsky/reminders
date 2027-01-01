@@ -13,7 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** GET /api/reminders from end to end: real security, real PostgreSQL. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ReminderListTest {
     @LocalServerPort
@@ -22,7 +21,7 @@ class ReminderListTest {
     @Autowired
     JdbcClient db;
 
-    private SignedInClient ani; // user 1
+    private SignedInClient ani;
 
     @BeforeEach
     void signUp() throws Exception {

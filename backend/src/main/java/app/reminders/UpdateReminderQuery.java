@@ -2,7 +2,6 @@ package app.reminders;
 
 import static app.reminders.ReminderTable.*;
 
-/** Every field is replaced. No row comes back when the reminder is not this user's. */
 record UpdateReminderQuery(long userId, long id, ReminderInput input) {
     Query build() {
         String sql = "UPDATE %s SET %s = :title, %s = :description, %s = :dueAt WHERE %s = :userId AND %s = :id RETURNING %s"

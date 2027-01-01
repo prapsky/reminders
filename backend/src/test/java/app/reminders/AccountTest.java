@@ -38,7 +38,7 @@ class AccountTest {
     JdbcClient db;
 
     private final HttpClient client = HttpClient.newHttpClient();
-    private static final String TOKEN = "3f1c9a52-6f0e-4a4e-9d55-2f4b8f7d0c11"; // cookie and header only have to match
+    private static final String ANY_TOKEN = "3f1c9a52-6f0e-4a4e-9d55-2f4b8f7d0c11";
 
     @BeforeEach
     void emptyTables() {
@@ -56,8 +56,8 @@ class AccountTest {
     private HttpResponse<String> signUpRaw(String body, String cookies) throws Exception {
         return send(request("/api/account")
                 .header("Content-Type", "application/json")
-                .header("Cookie", "XSRF-TOKEN=" + TOKEN + cookies)
-                .header("X-XSRF-TOKEN", TOKEN)
+                .header("Cookie", "XSRF-TOKEN=" + ANY_TOKEN + cookies)
+                .header("X-XSRF-TOKEN", ANY_TOKEN)
                 .POST(BodyPublishers.ofString(body)));
     }
 
@@ -84,7 +84,6 @@ class AccountTest {
         assertThat(response.body()).isEqualTo("{\"email\":\"dewi@example.com\"}");
         String cookie = sessionCookie(response);
         assertThat(cookie).contains("HttpOnly").contains("SameSite=Lax");
-        // signed out, any other /api path is 401
         assertThat(send(request("/api/nope").header("Cookie", pair(cookie))).statusCode()).isEqualTo(404);
     }
 
@@ -124,7 +123,6 @@ class AccountTest {
                 arguments(json("dewi@example", "abcd1234"), "\"email\":\"not_valid\""),
                 arguments(json("de wi@example.com", "abcd1234"), "\"email\":\"not_valid\""),
                 arguments(json("dewi\\u0000@example.com", "abcd1234"), "\"email\":\"not_valid\""),
-                // shaped like an address, but the mailer would not send to it
                 arguments(json("a..b@example.com", "abcd1234"), "\"email\":\"not_valid\""),
                 arguments(json("dot.@example.com", "abcd1234"), "\"email\":\"not_valid\""),
                 arguments(json(".dot@example.com", "abcd1234"), "\"email\":\"not_valid\""),
@@ -139,10 +137,8 @@ class AccountTest {
                 arguments("{\"email\":\"dewi@example.com\"}", "\"password\":\"missing\""),
                 arguments(json("dewi@example.com", ""), "\"password\":\"missing\""),
                 arguments(json("dewi@example.com", "abcd123"), "\"password\":\"too_short\""),
-                // 7 code points in 14 UTF-16 units
                 arguments(json("dewi@example.com", "\uD83D\uDD11".repeat(7)), "\"password\":\"too_short\""),
                 arguments(json("dewi@example.com", "a".repeat(73)), "\"password\":\"too_long\""),
-                // 37 characters, 74 bytes
                 arguments(json("dewi@example.com", "é".repeat(37)), "\"password\":\"too_long\""),
                 arguments("{}", "\"email\":\"missing\",\"password\":\"missing\""));
     }
@@ -163,9 +159,9 @@ class AccountTest {
 
     static Stream<Arguments> limits() {
         return Stream.of(
-                arguments("a".repeat(242) + "@example.com", "abcd1234"), // 254 characters
+                arguments("a".repeat(242) + "@example.com", "abcd1234"),
                 arguments("dewi@example.com", "a".repeat(72)),
-                arguments("dewi@example.com", "é".repeat(36)), // 72 bytes
+                arguments("dewi@example.com", "é".repeat(36)),
                 arguments("dewi@example.com", "\uD83D\uDD11".repeat(8)),
                 arguments("o'brien+x@example.com", "abcd1234"),
                 arguments("josé@example.com", "abcd1234"),
@@ -197,8 +193,8 @@ class AccountTest {
             String email = "dewi" + round + "@example.com";
             var request = request("/api/account")
                     .header("Content-Type", "application/json")
-                    .header("Cookie", "XSRF-TOKEN=" + TOKEN)
-                    .header("X-XSRF-TOKEN", TOKEN)
+                    .header("Cookie", "XSRF-TOKEN=" + ANY_TOKEN)
+                    .header("X-XSRF-TOKEN", ANY_TOKEN)
                     .POST(BodyPublishers.ofString(json(email, "abcd1234")))
                     .build();
 

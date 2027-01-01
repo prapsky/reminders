@@ -2,13 +2,10 @@ package app.reminders;
 
 import java.util.Map;
 
-/**
- * Held to the end of the transaction, so that requests from one address are counted one after the other. Locks with
- * two keys are apart from those with one, such as {@link LockPhoneWritesQuery}.
- */
+/** Two-key advisory locks are apart from one-key ones such as {@link LockPhoneWritesQuery}. */
 record LockResetAddressQuery(String address) {
-    /** Any number that no other two-key advisory lock of this database uses. */
-    private static final int SPACE = 0x72657365; // "rese"
+    /** No other two-key advisory lock of this database may use this number. */
+    private static final int SPACE = 0x72657365;
 
     Query build() {
         return new Query(

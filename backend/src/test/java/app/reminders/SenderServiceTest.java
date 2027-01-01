@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** The sender with a fake push service and no database. */
 class SenderServiceTest {
     private static final Instant NOW = Instant.parse("2027-01-11T09:00:00Z");
 

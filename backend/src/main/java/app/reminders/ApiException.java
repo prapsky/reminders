@@ -3,13 +3,11 @@ package app.reminders;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 
-/** A refusal with a code from the contract. ApiErrorController writes the body. */
 class ApiException extends RuntimeException {
     final HttpStatus status;
     final String code;
     final Map<String, String> fields;
-    /** Seconds, for the Retry-After header; null = no such header. */
-    Long retryAfter;
+    Long retryAfterSeconds;
 
     ApiException(HttpStatus status, String code) {
         this(status, code, Map.of());

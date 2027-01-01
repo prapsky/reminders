@@ -8,10 +8,7 @@ import java.io.IOException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Ends a session whose password has since been reset. The reset deletes the sessions it can see; one whose sign-in
- * was still under way is stored afterwards, and is caught here at its first use.
- */
+/** A reset deletes the sessions it can see; one whose sign-in was still under way is stored afterwards. */
 class OldPasswordFilter extends OncePerRequestFilter {
     private final AccountUseCase accounts;
 

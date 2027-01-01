@@ -22,7 +22,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** The controller behind real security, with a fake in place of the use case. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class AccountControllerTest {
     private static final String TOKEN = "3f1c9a52-6f0e-4a4e-9d55-2f4b8f7d0c11";
@@ -36,7 +35,6 @@ class AccountControllerTest {
     @Autowired
     JdbcClient db;
 
-    /** The user the fake signs in: a session of a user who is not there does not stay. */
     @BeforeEach
     void userSeven() {
         TestPostgres.emptyTables(db);

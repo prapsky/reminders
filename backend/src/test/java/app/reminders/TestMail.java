@@ -76,7 +76,6 @@ public final class TestMail implements AutoCloseable {
         }
     }
 
-    /** Accepts a sign-in with these and no other. */
     void acceptSignIn(String username, String password) throws UserException {
         var users = server.getManagers().getUserManager();
         users.createUser(username, username, password);
@@ -90,13 +89,10 @@ public final class TestMail implements AutoCloseable {
         System.setProperty("reminders.mail.username", "");
         System.setProperty("reminders.mail.password", "");
         System.setProperty("reminders.mail.from", "reminders@localhost.localdomain");
-        System.setProperty("reminders.site.url", "http://localhost:8080"); // what the links in the mails start with
+        System.setProperty("reminders.site.url", "http://localhost:8080");
     }
 
-    /**
-     * The library reports a failed delivery twice, both times with the recipient's address. The first report becomes
-     * one line with the kind of failure only, the second is dropped. Its other log lines stay.
-     */
+    /** The library reports a failed delivery twice, both times with the recipient's address. */
     private static void keepAddressesOutOfTheLog() {
         var logging = (LoggerContext) LoggerFactory.getILoggerFactory();
         if (!logging.getTurboFilterList().contains(DELIVERY_REPORTS)) {

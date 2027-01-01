@@ -2,7 +2,6 @@ package app.reminders;
 
 import java.util.UUID;
 
-/** What the controller sees. Every method works on the reminders of one user only. */
 interface ReminderUseCase {
     /**
      * A requestId that already made one of this user's reminders changes that one instead. requestId may be null.

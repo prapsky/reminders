@@ -5,23 +5,20 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** An email and a password, with the field rules that signing up and signing in share. */
 record Credentials(String email, String password) {
-    // shape only: something@domain.tld, without spaces or control characters (PostgreSQL refuses U+0000)
+    // shape only; PostgreSQL refuses U+0000, which is a control character
     private static final Pattern EMAIL =
             Pattern.compile("[^@\\p{Z}\\p{C}]+@[^@.\\p{Z}\\p{C}]+(\\.[^@.\\p{Z}\\p{C}]+)+");
 
     Credentials {
-        email = Spaces.strip(email); // the password is never stripped
+        email = Spaces.strip(email);
         password = password == null ? "" : password;
     }
 
-    /** Field to field code, for every invalid field. */
     Map<String, String> invalidFields() {
         return invalidFields(false);
     }
 
-    /** As above, and the address must be one the mailer takes. Signing in does not ask: older accounts stay. */
     Map<String, String> invalidSignUpFields() {
         return invalidFields(true);
     }

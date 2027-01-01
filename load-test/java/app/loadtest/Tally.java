@@ -12,7 +12,6 @@ record Tally(int phones, int messages, int reached, int more, int missing, Long 
         int waiting) {
     static final Duration LIMIT = Duration.ofSeconds(60);
 
-    /** @param arrivals for each phone, when each of its messages arrived */
     static Tally of(Instant due, List<List<Instant>> arrivals, int waiting) {
         var times = arrivals.stream().flatMap(List::stream).map(at -> Duration.between(due, at).toMillis()).toList();
         int reached = (int) arrivals.stream().filter(phone -> !phone.isEmpty()).count();
@@ -22,7 +21,6 @@ record Tally(int phones, int messages, int reached, int more, int missing, Long 
                 waiting);
     }
 
-    /** Every phone exactly once, none before the due moment, all within the limit, and nothing left to send. */
     boolean passed() {
         return missing == 0 && more == 0 && waiting == 0 && firstMillis != null && firstMillis >= 0
                 && lastMillis <= LIMIT.toMillis();

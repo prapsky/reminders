@@ -82,7 +82,6 @@ class StartTest {
                 .hasMessage("Site settings are missing. Set the environment variables REMINDERS_SITE_URL");
     }
 
-    /** Without what the test run has set, and without the shell's variables. */
     private static StandardEnvironment bareEnvironment() {
         var environment = new StandardEnvironment();
         environment.getPropertySources().remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);

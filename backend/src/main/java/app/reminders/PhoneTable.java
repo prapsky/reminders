@@ -1,6 +1,5 @@
 package app.reminders;
 
-/** The names of the phones table. */
 final class PhoneTable {
     static final String TABLE = "phones";
     static final String SESSION = "session_primary_id";

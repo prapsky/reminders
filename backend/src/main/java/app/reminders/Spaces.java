@@ -1,6 +1,5 @@
 package app.reminders;
 
-/** The outer spaces of text a user typed: the one rule for reminder text and email. Never used on a password. */
 final class Spaces {
     /**
      * Without outer spaces; "" when not sent. Spaces include the no-break ones, which String.strip keeps. This removes

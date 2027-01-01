@@ -18,7 +18,6 @@ import tools.jackson.databind.type.LogicalType;
 
 @SpringBootApplication
 public class RemindersApplication {
-    /** The one time source, so that tests can set the time. */
     @Bean
     Clock clock() {
         return Clock.systemUTC();
@@ -42,7 +41,7 @@ public class RemindersApplication {
                 .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail));
     }
 
-    /** Runs before the connection pool is built, whose message does not say what to set. Reads the push, mail and site ones too. */
+    /** Runs before the connection pool is built, whose own error does not say what to set. */
     @Bean
     static BeanFactoryPostProcessor requireSettings(Environment environment) {
         return factory -> {

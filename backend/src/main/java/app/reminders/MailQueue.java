@@ -11,9 +11,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Mails that are sent after the reply: two at a time, {@value #WAITING} more waiting, and beyond that dropped, so
- * that a slow or dead mail server holds up no request and fills no memory. Kept in memory only: what is waiting when
- * the server stops is not sent, and the user asks again.
+ * Sends after the reply, so that a slow or dead mail server holds up no request; what does not fit is dropped.
+ * Kept in memory only: what is waiting when the server stops is not sent.
  */
 @Component
 public class MailQueue {
@@ -33,7 +32,7 @@ public class MailQueue {
                 try {
                     mail.run();
                 } catch (MailNotSentException e) {
-                    log.warn(e.getMessage()); // says the kind of failure only
+                    log.warn(e.getMessage());
                 } catch (RuntimeException e) {
                     log.error("The mail was not sent: {}", e.getClass().getSimpleName());
                 } finally {
@@ -46,7 +45,6 @@ public class MailQueue {
         }
     }
 
-    /** Mails being sent or waiting. Tests wait for 0 before they look at what arrived. */
     public int pending() {
         return pending.get();
     }

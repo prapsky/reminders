@@ -31,7 +31,7 @@ class ReminderRepository {
         return prepare(new InsertReminderQuery(userId, input, requestId).build()).query(TO_REMINDER).optional();
     }
 
-    /** Until the transaction ends. */
+    /** Locks until the transaction ends. */
     void lockAll(long userId) {
         prepare(new LockRemindersQuery(userId).build()).query(Long.class).list();
     }

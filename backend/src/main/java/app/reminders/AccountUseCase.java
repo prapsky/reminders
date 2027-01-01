@@ -1,6 +1,5 @@
 package app.reminders;
 
-/** What the controller sees of accounts. */
 interface AccountUseCase {
     /** Throws {@link Refusal.SessionEnded} when the user is gone. */
     String email(long userId);

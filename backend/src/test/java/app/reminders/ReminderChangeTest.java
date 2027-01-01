@@ -21,7 +21,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.convention.TestBean;
 
-/** GET, PUT and DELETE /api/reminders/{id} from end to end: real security, real PostgreSQL, a clock that stands still. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ReminderChangeTest {
     @LocalServerPort
@@ -34,14 +33,14 @@ class ReminderChangeTest {
     Clock clock;
 
     @TestBean
-    PasswordEncoder passwords; // every case creates accounts; PasswordCostTest proves the real cost
+    PasswordEncoder passwords;
 
     static PasswordEncoder passwords() {
         return new BCryptPasswordEncoder(4);
     }
 
     static Clock clock() {
-        return Clock.fixed(Instant.parse("2027-01-10T01:00:00Z"), ZoneOffset.UTC); // 08:00 in Jakarta
+        return Clock.fixed(Instant.parse("2027-01-10T01:00:00Z"), ZoneOffset.UTC);
     }
 
     private static final String STORED = "{\"id\":1,\"title\":\"Pay rent\",\"description\":\"Transfer to owner\","
@@ -51,8 +50,8 @@ class ReminderChangeTest {
             {"title":" Pay bills ","description":"Use bank A","date":"2027-01-12","time":"10:30",\
             "timeZone":"Asia/Jakarta"}""";
 
-    private SignedInClient ani; // user 1, owns reminder 1
-    private SignedInClient budi; // user 2, owns reminder 2
+    private SignedInClient ani;
+    private SignedInClient budi;
 
     @BeforeEach
     void twoUsersWithAReminderEach() throws Exception {
@@ -82,7 +81,6 @@ class ReminderChangeTest {
         assertThat(response.body()).isEqualTo(STORED);
     }
 
-    /** Someone else's, none at all, and ids the database cannot hold: nobody can tell them apart. */
     @ParameterizedTest
     @ValueSource(strings = {"2", "3", "0", "-1", "abc", "1.5", "+1", "9223372036854775808", "99999999999999999999"})
     void everyOtherIdIsTheSameNotFound(String id) throws Exception {
@@ -155,7 +153,6 @@ class ReminderChangeTest {
         assertThat(ani.put("/api/reminders/1", CHANGE).statusCode()).isEqualTo(200);
     }
 
-    /** The body is checked before the id is looked up, so a 400 says nothing about whose reminder an id is. */
     @ParameterizedTest
     @ValueSource(strings = {"1", "2", "3", "abc"})
     void aWrongBodyIsRefusedTheSameWayForEveryId(String id) throws Exception {

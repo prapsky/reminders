@@ -4,7 +4,6 @@ import static app.reminders.SessionTable.*;
 
 import java.util.Map;
 
-/** The key of the session with this id. FOR KEY SHARE: the session cannot be deleted before the transaction ends. */
 record HoldSessionQuery(String sessionId) {
     Query build() {
         return new Query(

@@ -7,10 +7,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Takes up to {@code limit} deliveries that are ready, oldest first, leaving out the busy hosts: counts the attempt
- * and moves each out of reach until {@code until}. What to send is looked up just before sending.
- */
 record ClaimDeliveriesQuery(Instant now, Instant until, int limit, List<String> busyHosts) {
     Query build() {
         String sql = """

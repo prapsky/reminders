@@ -8,7 +8,6 @@ import java.nio.file.attribute.PosixFilePermissions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The local start: a new pair at each start would silently cut off every subscribed phone. */
 class LocalPushKeysTest {
     @TempDir
     Path folder;

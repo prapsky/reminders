@@ -35,14 +35,12 @@ import org.slf4j.LoggerFactory;
  * another one on this computer.
  */
 public final class LoadTest {
-    /** From the filling to the due moment: the reminders must be in the database before they are due. */
     private static final Duration LEAD = Duration.ofSeconds(20);
-    /** How long after the due moment it stops waiting; longer than the limit, to show by how much it was missed. */
     private static final Duration GIVE_UP = Duration.ofSeconds(180);
-    private static final String PASSWORD = "changeit"; // of the file that holds the fake's public certificate
+    private static final Duration LATE_COPY_WAIT = Duration.ofSeconds(2);
+    private static final String TRUST_STORE_PASSWORD = "changeit";
 
     public static void main(String[] args) {
-        // the database library tells every line of PostgreSQL's start; the result would be lost among them
         ((Logger) LoggerFactory.getLogger("io.zonky")).setLevel(Level.WARN);
         try {
             System.exit(run(Integer.parseInt(args[0])) ? 0 : 1);
@@ -75,7 +73,7 @@ public final class LoadTest {
                 var log = Path.of("target", "load-test-application.log").toAbsolutePath();
                 var application = start(push, Map.of("SPRING_DATASOURCE_URL", url,
                         "SPRING_DATASOURCE_USERNAME", user, "SPRING_DATASOURCE_PASSWORD", password), log);
-                var stop = new Thread(application::destroy); // also on Ctrl+C
+                var stop = new Thread(application::destroy);
                 Runtime.getRuntime().addShutdownHook(stop);
                 try {
                     awaitStart(application, log);
@@ -104,7 +102,7 @@ public final class LoadTest {
             arrivals.add(times);
             phone.meanwhile(message -> {
                 times.add(Instant.now());
-                pause(replyMillis); // the sender waits for the answer meanwhile
+                pause(replyMillis);
             });
         }
         if (!Instant.now().isBefore(due)) {
@@ -118,7 +116,7 @@ public final class LoadTest {
             waiting = waiting(db);
         } while ((waiting > 0 || Instant.now().isBefore(due)) && application.isAlive()
                 && Instant.now().isBefore(due.plus(GIVE_UP)));
-        Thread.sleep(2000); // for a copy that is still on its way
+        Thread.sleep(LATE_COPY_WAIT.toMillis());
         var tally = Tally.of(due, arrivals.stream().map(times -> List.copyOf(times)).toList(), waiting);
         print(tally);
         if (!tally.passed()) {
@@ -127,7 +125,6 @@ public final class LoadTest {
         return tally.passed();
     }
 
-    /** Reminders not yet taken and notifications not yet answered for. */
     private static int waiting(Connection db) throws SQLException {
         try (var statement = db.createStatement(); var rows = statement.executeQuery("""
                 SELECT (SELECT count(*) FROM reminders WHERE handled_due_at IS DISTINCT FROM due_at)
@@ -184,7 +181,7 @@ public final class LoadTest {
         var keys = TestPushKeys.generate();
         var command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-Djavax.net.ssl.trustStore=" + trust(push, folder.resolve("fake-push.p12")),
-                "-Djavax.net.ssl.trustStorePassword=" + PASSWORD, "-jar", jar.toString())
+                "-Djavax.net.ssl.trustStorePassword=" + TRUST_STORE_PASSWORD, "-jar", jar.toString())
                 .directory(folder.toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(log.toFile());
@@ -197,7 +194,6 @@ public final class LoadTest {
                 "REMINDERS_PUSH_PRIVATE_KEY", keys.privateKey(),
                 "REMINDERS_PUSH_SUBJECT", "mailto:reminders@example.com",
                 "REMINDERS_PUSH_ALLOWED_HOSTS", push.host(),
-                // required at the start; no mail is sent here
                 "REMINDERS_MAIL_HOST", "localhost",
                 "REMINDERS_MAIL_PORT", "1",
                 "REMINDERS_MAIL_FROM", "reminders@example.com",
@@ -205,7 +201,6 @@ public final class LoadTest {
         return command.start();
     }
 
-    /** A trust store holding the certificate the fake shows, for the application's process. */
     private static Path trust(FakePushService push, Path file) throws IOException, GeneralSecurityException {
         var address = URI.create("https://" + push.host());
         try (var socket = (SSLSocket) push.client().sslContext().getSocketFactory()
@@ -214,7 +209,7 @@ public final class LoadTest {
             store.load(null, null);
             store.setCertificateEntry("fake-push", socket.getSession().getPeerCertificates()[0]);
             try (var out = Files.newOutputStream(file)) {
-                store.store(out, PASSWORD.toCharArray());
+                store.store(out, TRUST_STORE_PASSWORD.toCharArray());
             }
         }
         return file;

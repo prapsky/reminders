@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 
-/** The application's clock in the feature run: stands still until a step moves it. */
 public class TestClock extends Clock {
     private volatile Instant now = Instant.now();
 

@@ -5,7 +5,6 @@ import static app.reminders.DeliveryTable.*;
 import java.time.ZoneOffset;
 import java.util.Map;
 
-/** Nothing more is to be sent for this one. */
 record DeleteDeliveryQuery(Delivery delivery) {
     Query build() {
         String sql = "DELETE FROM %s WHERE %s = :reminder AND %s = :dueAt AND %s = :session"

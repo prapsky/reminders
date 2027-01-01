@@ -15,7 +15,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
-// The real site is not there in a backend-only build, so a stand-in takes its place.
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.web.resources.static-locations=classpath:/stand-in-site/")
@@ -47,7 +46,6 @@ class PagesTest {
         assertThat(response.body()).contains("<title>stand-in site</title>");
     }
 
-    // what a browser sends when it opens an address
     private static final String AS_PAGE = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 
     @ParameterizedTest
@@ -73,7 +71,6 @@ class PagesTest {
         assertThat(response.body()).isEqualTo("{\"error\":\"not_found\",\"fields\":{}}");
     }
 
-    // base64 of a NUL character, which the database refuses, and of text that is no session id
     @ParameterizedTest
     @ValueSource(strings = {"AA==", "bm90LWFuLWlk"})
     @ExtendWith(OutputCaptureExtension.class)

@@ -13,7 +13,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** A phone's endpoint and keys are secrets: they reach neither a log nor an error reply. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ExtendWith(OutputCaptureExtension.class)
 class PhoneLogTest {
@@ -39,14 +38,13 @@ class PhoneLogTest {
         var replies = new ArrayList<String>();
         for (String body : new String[] {
             "{\"endpoint\":\"https://example.com/SECRETPATH\",\"keys\":" + keys + "}",
-            "{\"endpoint\":\"" + endpoint + "\",\"keys\":\"" + auth + "\"}", // wrong type: the parser quotes it
-            "{\"endpoint\":\"" + endpoint + "\",\"keys\":{\"auth\":\"" + auth, // cut off
+            "{\"endpoint\":\"" + endpoint + "\",\"keys\":\"" + auth + "\"}",
+            "{\"endpoint\":\"" + endpoint + "\",\"keys\":{\"auth\":\"" + auth,
         }) {
             var response = ani.put("/api/phone", body);
             assertThat(response.statusCode()).isEqualTo(400);
             replies.add(response.body());
         }
-        // the real database refuses the row, so the real server fails
         db.sql("ALTER TABLE phones ADD CONSTRAINT qa_cannot_save CHECK (false) NOT VALID").update();
         try {
             var response = ani.put("/api/phone", valid);
@@ -57,7 +55,7 @@ class PhoneLogTest {
             db.sql("ALTER TABLE phones DROP CONSTRAINT qa_cannot_save").update();
         }
 
-        assertThat(output.getAll()).contains("qa_cannot_save"); // the log was captured
+        assertThat(output.getAll()).contains("qa_cannot_save");
         assertThat(output.getAll() + replies)
                 .doesNotContain("SECRETPATH", auth, p256dh, settings.privateKey());
     }

@@ -1,6 +1,5 @@
 package app.reminders;
 
-/** The names of the sign_in_failures table. */
 final class SignInFailureTable {
     static final String TABLE = "sign_in_failures";
     static final String ADDRESS = "address";

@@ -10,7 +10,6 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
-/** Sends one plain text mail over SMTP. Logs nothing. */
 @Component
 class Mailer implements MailGateway {
     private final JavaMailSenderImpl sender = new JavaMailSenderImpl();
@@ -21,7 +20,6 @@ class Mailer implements MailGateway {
         this(settings, Duration.ofSeconds(10));
     }
 
-    /** @param timeout for connecting, and for each read and write */
     Mailer(MailSettings settings, Duration timeout) {
         from = settings.from();
         sender.setHost(settings.host());
@@ -49,11 +47,6 @@ class Mailer implements MailGateway {
         return sender.getJavaMailProperties();
     }
 
-    /**
-     * Blocks until the server has taken the mail.
-     *
-     * @throws MailNotSentException when the address is not exactly one address, or the server did not take the mail
-     */
     @Override
     public void send(String to, String subject, String text) {
         if (!MailSettings.isOneAddress(to)) {
@@ -71,7 +64,6 @@ class Mailer implements MailGateway {
             helper.setText(text);
             sender.send(message);
         } catch (MessagingException | MailException e) {
-            // the kind of failure only, such as SocketTimeoutException
             Throwable cause = e instanceof MailSendException failed && failed.getMessageExceptions().length > 0
                     ? failed.getMessageExceptions()[0]
                     : e;

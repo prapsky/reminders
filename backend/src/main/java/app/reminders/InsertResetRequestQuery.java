@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
 
-/** Counts one request, unless the address has {@code limit} that have not expired. Under the lock on the address. */
+/** No row at {@code limit}. Run under the lock on the address, or concurrent requests pass the limit. */
 record InsertResetRequestQuery(String address, Instant now, Instant expiresAt, int limit) {
     Query build() {
         String sql = """

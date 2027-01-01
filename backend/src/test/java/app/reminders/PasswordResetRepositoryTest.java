@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** The two tables of the reset links, on PostgreSQL. */
 @SpringBootTest
 class PasswordResetRepositoryTest {
     private static final Instant NOW = Instant.parse("2027-01-11T09:00:00Z");

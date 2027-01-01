@@ -34,7 +34,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-/** The sender on a real PostgreSQL, against a fake push service, with a clock that the test sets. */
 @SpringBootTest
 @ExtendWith(OutputCaptureExtension.class)
 class SenderTest {
@@ -130,7 +129,6 @@ class SenderTest {
                 .single();
     }
 
-    /** A signed-in phone of this user, on the fake service. */
     private FakePushService.Phone phone(long user, String session) {
         return phone(user, session, PUSH.newPhone());
     }
@@ -189,7 +187,6 @@ class SenderTest {
     void aReminderIsSentAtItsMomentInTheZoneItWasMadeIn() {
         long ani = user("ani");
         var phone = phone(ani, "one");
-        // 16:00 in Jakarta is 09:00 UTC; the phone's or the user's zone later on has no say
         var input = new ReminderRequest("Dentist", null, "2027-03-10", "16:00", "Asia/Jakarta")
                 .toInput(DUE.minusSeconds(3600));
         context.getBean(ReminderUseCase.class).create(ani, input, null);
@@ -222,7 +219,6 @@ class SenderTest {
         assertThat(phone.received()).extracting(FakePushService.Message::tag).doesNotHaveDuplicates().hasSize(2);
     }
 
-    /** A repeated create is a change of that reminder, also after the first one was sent. */
     @Test
     void aRepeatedCreateIsSentAgainOnlyForANewDueTime() {
         long ani = user("ani");
@@ -258,7 +254,7 @@ class SenderTest {
 
         at(DUE.plus(AfterPush.WAITS.getFirst()));
         sender.sendDue();
-        assertThat(phone.received()).hasSize(1); // only the attempt made before the change
+        assertThat(phone.received()).hasSize(1);
         assertThat(count("deliveries")).isZero();
         at(later);
         sender.sendDue();
@@ -325,7 +321,6 @@ class SenderTest {
                 .param("due", due.atOffset(ZoneOffset.UTC)).param("id", reminder).update();
     }
 
-    /** Runs the statement once, right after the first batch is claimed and before any of it is sent. */
     private void afterClaiming(String sql) {
         var done = new AtomicBoolean();
         doAnswer(call -> {
@@ -365,11 +360,11 @@ class SenderTest {
         var phone = phone(ani, "one");
         reminder(ani, "Dentist", null, DUE);
         deliveries.queueDue(DUE, 10);
-        assertThat(deliveries.claim(DUE, DUE.plus(Sender.CLAIM), 10, List.of())).hasSize(1); // and no more
+        assertThat(deliveries.claim(DUE, DUE.plus(Sender.CLAIM), 10, List.of())).hasSize(1);
 
         var restarted = sender();
         restarted.sendDue();
-        assertThat(phone.received()).isEmpty(); // the claim still holds
+        assertThat(phone.received()).isEmpty();
         at(DUE.plus(Sender.CLAIM));
         restarted.sendDue();
 
@@ -454,7 +449,6 @@ class SenderTest {
         reminder(ani, "Dentist", null, DUE);
         var locked = new ArrayList<Object>();
         phone.meanwhile(message -> {
-            // each fails at once if the row is locked
             for (String table : List.of("deliveries", "reminders", "phones", "spring_session")) {
                 locked.addAll(db.sql("SELECT 1 FROM " + table + " FOR UPDATE NOWAIT").query(Integer.class).list());
             }
@@ -503,7 +497,7 @@ class SenderTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {401, 403, 408, 429, 500, 503}) // 401 and 403: our key or contact is wrong, not the phone
+    @ValueSource(ints = {401, 403, 408, 429, 500, 503})
     void aServiceThatCannotTakeItNowIsTriedAgainWithGrowingWaitsAndGivenUp(int status, CapturedOutput output) {
         long ani = user("ani");
         var phone = phone(ani, "one");
@@ -576,7 +570,6 @@ class SenderTest {
     void aServiceThatDoesNotAnswerHoldsUpNoOther() {
         long ani = user("ani");
         var dead = new ArrayList<FakePushService.Phone>();
-        // more for the dead service than there are places
         for (int i = 0; i < 6; i++) {
             var phone = phone(ani, "dead" + i);
             phone.hang();
@@ -585,7 +578,7 @@ class SenderTest {
         var alive = phone(user("budi"), "alive", PUSH.newPhone(PUSH.secondHost()));
         reminder(ani, "slow", null, DUE);
         long budi = db.sql("SELECT id FROM users WHERE email = 'budi@example.com'").query(Long.class).single();
-        reminder(budi, "quick", null, DUE.plusSeconds(1)); // behind all of them in the queue
+        reminder(budi, "quick", null, DUE.plusSeconds(1));
         at(DUE.plusSeconds(1));
         var deliveredWhileDeadHung = new CompletableFuture<Integer>();
         alive.meanwhile(message -> deliveredWhileDeadHung.complete(
@@ -594,9 +587,8 @@ class SenderTest {
         sender(4, 2, 1, Duration.ofSeconds(3)).sendDue();
 
         assertThat(alive.received()).hasSize(1);
-        // only the two places the dead host may have were taken when the other message arrived
         assertThat(deliveredWhileDeadHung.join()).isLessThanOrEqualTo(2);
-        assertThat(count("deliveries")).isEqualTo(6); // all to be tried again
+        assertThat(count("deliveries")).isEqualTo(6);
     }
 
     @Test
@@ -632,9 +624,7 @@ class SenderTest {
         var subscription = new PushSubscription(phone.endpoint, phone.p256dh, phone.auth);
         byte[] message = WebPush.message("t", null, "t");
 
-        // not on the list
         assertThat(client("fcm.googleapis.com").send(subscription, message).kind()).isEqualTo("host not allowed");
-        // on the list by name only, and it leads to this computer
         var local = new PushSubscription("https://localhost/x", phone.p256dh, phone.auth);
         assertThat(client("localhost").send(local, message).kind()).isEqualTo("internal address");
         var literal = new PushSubscription("https://127.0.0.1/x", phone.p256dh, phone.auth);
@@ -643,7 +633,6 @@ class SenderTest {
         assertThat(client(PUSH.host()).send(plain, message).kind()).isEqualTo("host not allowed");
         assertThat(phone.received()).isEmpty();
         assertThat(client(PUSH.host()).send(subscription, message).outcome()).isEqualTo(PushOutcome.SENT);
-        // nothing listens there: may work later, and the kind names no address
         var closed = new PushSubscription("https://localhost:1/secret-path", phone.p256dh, phone.auth);
         assertThat(client("localhost:1").send(closed, message))
                 .isEqualTo(new PushClient.Reply(PushOutcome.LATER, "connection: ConnectException"));

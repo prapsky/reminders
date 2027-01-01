@@ -26,7 +26,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** POST /api/reminders from end to end: real security, real PostgreSQL, a clock that stands still. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ReminderCreateTest {
     @LocalServerPort
@@ -42,17 +41,17 @@ class ReminderCreateTest {
     Clock clock;
 
     @TestBean
-    PasswordEncoder passwords; // every case creates an account; PasswordCostTest proves the real cost
+    PasswordEncoder passwords;
 
     static PasswordEncoder passwords() {
         return new BCryptPasswordEncoder(4);
     }
 
     static Clock clock() {
-        return Clock.fixed(Instant.parse("2027-01-10T01:00:00Z"), ZoneOffset.UTC); // 08:00 in Jakarta
+        return Clock.fixed(Instant.parse("2027-01-10T01:00:00Z"), ZoneOffset.UTC);
     }
 
-    private SignedInClient ani; // user 1
+    private SignedInClient ani;
 
     @BeforeEach
     void signUp() throws Exception {
@@ -95,7 +94,6 @@ class ReminderCreateTest {
         assertThat(saved()).isZero();
     }
 
-    /** What Java lets through must pass the database's CHECK too: a refusal there would be a 500. */
     @ParameterizedTest
     @ValueSource(strings = {"\\u00a0", "\\u3000", "   "})
     void aTitleOfOnlySpacesIsMissing(String title) throws Exception {
@@ -182,7 +180,6 @@ class ReminderCreateTest {
         assertThat(saved()).isEqualTo(2);
     }
 
-    /** Both inserts are held back by a lock on the table and then let go together. */
     @Test
     void twoCreatesWithOneRequestIdAtTheSameMomentLeaveOneReminderAndBothAreCreated() throws Exception {
         var sent = new ArrayList<CompletableFuture<HttpResponse<String>>>();

@@ -30,7 +30,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** The controller behind real security, with a fake in place of the use case. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class PhoneControllerTest {
     @LocalServerPort
@@ -62,7 +61,6 @@ class PhoneControllerTest {
     void signUp() throws Exception {
         TestPostgres.emptyTables(db);
         ani = SignedInClient.signUp(port, "ani@example.com");
-        // the cookie carries the id in base64
         String cookie = ani.sessionCookie().substring("SESSION=".length());
         sessionId = new String(Base64.getDecoder().decode(cookie), StandardCharsets.UTF_8);
     }

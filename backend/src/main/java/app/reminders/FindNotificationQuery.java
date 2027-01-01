@@ -4,10 +4,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
 
-/**
- * What a delivery sends and where, as of {@code now}. No row when it no longer holds: the reminder is deleted or has
- * another due time, or its session has ended or expired, or has no phone.
- */
 record FindNotificationQuery(Delivery delivery, Instant now) {
     Query build() {
         String sql = """

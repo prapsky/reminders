@@ -30,10 +30,6 @@ public class ClockSteps {
         phones.setTime(LocalDateTime.parse(time, TIME).atZone(phones.zone()).toInstant());
     }
 
-    /**
-     * Moves the clock and sends what is then due. Returns when the fake push service has answered every send, so a
-     * step after this one can also say that nothing was sent.
-     */
     @When("the time becomes {string}")
     public void theTimeBecomes(String time) {
         theTimeIs(time);

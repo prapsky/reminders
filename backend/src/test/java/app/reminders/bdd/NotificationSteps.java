@@ -10,7 +10,6 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** What a phone that cannot show notifications is told. */
 public class NotificationSteps {
     private final Phones phones;
     private final JdbcClient db;
@@ -37,7 +36,6 @@ public class NotificationSteps {
         assertThat(site.evaluate("Notification.permission")).isEqualTo("denied");
     }
 
-    /** As an iPhone browser tab: none of the two is there. */
     @Given("{word}'s browser does not support notifications")
     public void browserWithoutSupport(String name) {
         var site = phones.of(name);
@@ -46,7 +44,6 @@ public class NotificationSteps {
         assertThat(site.evaluate("'PushManager' in window || 'Notification' in window")).isEqualTo(false);
     }
 
-    /** On the list, where saving leads, next to the saved reminder; and no phone is stored that would be notified. */
     @Then("{word} is warned that it will not notify")
     public void isWarned(String name) {
         Page site = phones.of(name);

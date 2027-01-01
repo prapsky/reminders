@@ -26,7 +26,6 @@ class DeliveryRepositoryTest {
         TestPostgres.emptyTables(db);
     }
 
-    /** 30,000 rows, of which a handful are due: both lookups go by their index, not through the table. */
     @Test
     void whatIsDueIsFoundByItsIndex() {
         db.sql("INSERT INTO users (email, password_hash) VALUES ('a@example.com', 'x')").update();
@@ -54,13 +53,13 @@ class DeliveryRepositoryTest {
         db.sql("INSERT INTO spring_session VALUES ('key', 'id', 0, 0, 100, :expires, '1')")
                 .param("expires", NOW.toEpochMilli() + 1).update();
         var delivery = new Delivery(1, NOW, "key", "h", 1);
-        assertThat(deliveries.find(delivery, NOW)).isEmpty(); // no phone
+        assertThat(deliveries.find(delivery, NOW)).isEmpty();
 
         db.sql("INSERT INTO phones VALUES ('key', 'https://h/1', 'p', 'a')").update();
 
         assertThat(deliveries.find(delivery, NOW))
                 .contains(new Notification("t", null, new PushSubscription("https://h/1", "p", "a")));
-        assertThat(deliveries.find(delivery, NOW.plusMillis(1))).isEmpty(); // the session has expired
+        assertThat(deliveries.find(delivery, NOW.plusMillis(1))).isEmpty();
         assertThat(deliveries.find(new Delivery(1, NOW.plusSeconds(1), "key", "h", 1), NOW)).isEmpty();
         assertThat(deliveries.find(new Delivery(2, NOW, "key", "h", 1), NOW)).isEmpty();
     }

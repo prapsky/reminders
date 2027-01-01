@@ -18,7 +18,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- the PostgreSQL that tests and the local start run -->
             <dependency>
                 <groupId>io.zonky.test.postgres</groupId>
                 <artifactId>embedded-postgres-binaries-bom</artifactId>
@@ -65,7 +64,6 @@
             <artifactId>embedded-postgres-binaries-darwin-arm64v8</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- the mail catcher of the local start and the tests; test scope keeps it out of the jar -->
         <dependency>
             <groupId>com.icegreen</groupId>
             <artifactId>greenmail</artifactId>
@@ -147,7 +145,6 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
-            <!-- the feature run: ./mvnw -q test-compile exec:java@features -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>

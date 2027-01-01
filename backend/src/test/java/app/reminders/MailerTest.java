@@ -30,9 +30,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
-/** The application's real SMTP code against the catcher, and against servers that misbehave. */
 @ExtendWith(OutputCaptureExtension.class)
 class MailerTest {
+
+    private static final int TLS_HANDSHAKE_RECORD = 22;
     private static final String FIRST = "first@example.com";
     private static final String SECOND = "second@example.com";
 
@@ -138,7 +139,6 @@ class MailerTest {
         }
     }
 
-    /** Answers like a provider that repeats the address in its refusal. */
     private static void refuseTheRecipient(ServerSocket server) {
         try (var socket = server.accept();
                 var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
@@ -147,8 +147,7 @@ class MailerTest {
             for (String line = in.readLine(); line != null; line = in.readLine()) {
                 reply(out, line.startsWith("RCPT") ? "550 <" + FIRST + "> is unknown" : "250 ok");
             }
-        } catch (IOException e) {
-            // the client hung up
+        } catch (IOException clientHungUp) {
         }
     }
 
@@ -223,7 +222,7 @@ class MailerTest {
 
             assertThatThrownBy(() -> mailer.send(FIRST, "s", "b")).isInstanceOf(MailNotSentException.class);
 
-            assertThat(firstByte.get()).isEqualTo(22); // the TLS handshake record
+            assertThat(firstByte.get()).isEqualTo(TLS_HANDSHAKE_RECORD);
         }
     }
 }

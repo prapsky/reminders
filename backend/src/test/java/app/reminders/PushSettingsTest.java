@@ -57,8 +57,8 @@ class PushSettingsTest {
     @ParameterizedTest
     @ValueSource(strings = {
         "not base64 !", "AAAA",
-        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", // 0
-        "__________________________________________8" // larger than the group order
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "__________________________________________8"
     })
     void aPrivateKeyThatIsNoneIsRefusedWithoutRepeatingIt(String privateKey) {
         assertThatThrownBy(() -> PushSettings.from(environment(KEYS.publicKey(), privateKey, "fcm.googleapis.com")))
@@ -90,7 +90,6 @@ class PushSettingsTest {
                 .hasMessage("REMINDERS_PUSH_SUBJECT must be mailto:name@domain or an https: address");
     }
 
-    /** Only such a service may be on an internal address. */
     @Test
     void anOwnServiceIsOneNamedWithItsPort() {
         var settings = new PushSettings("", "", "", List.of("localhost:8443", "localhost:443", "push.example.com"));

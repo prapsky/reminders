@@ -11,13 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class SessionController {
-    /** The body as sent. */
     record SignInRequest(String email, String password) {
-        /** @throws ApiException naming every invalid field */
         Credentials toInput() {
             var credentials = new Credentials(email, password);
             var fields = credentials.invalidFields();
-            fields.remove("password", "too_short"); // here it is only a wrong password
+            fields.remove("password", "too_short");
             if (!fields.isEmpty()) {
                 throw ApiException.invalid(fields);
             }
@@ -50,6 +48,6 @@ class SessionController {
     @DeleteMapping("/api/session")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(HttpServletRequest request) {
-        request.getSession().invalidate(); // deletes the row, and so whatever is tied to it
+        request.getSession().invalidate();
     }
 }

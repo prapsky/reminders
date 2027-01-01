@@ -16,14 +16,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * Sends the notifications that are due. A due reminder first becomes one delivery per phone; a delivery is then claimed
- * for a while, sent with no transaction open, and deleted or given a later time. A sender that dies leaves its claims
- * to run out, so the message is sent again, with the same tag. Never {@code @Transactional}: every statement commits on
- * its own.
+ * A due reminder becomes one delivery per phone, claimed for a while, sent with no transaction open, and deleted or
+ * given a later time. A sender that dies leaves its claims to run out, so the message is sent again, with the same
+ * tag. Never {@code @Transactional}: every statement commits on its own.
  */
 @Service
 public class Sender {
-    /** How long a claim lasts. Longer than a send can take, and short enough to make up a crash within a minute. */
+    /** Must be longer than a send can take; short enough to make up a crash within a minute. */
     static final Duration CLAIM = Duration.ofSeconds(30);
     private static final int REMINDERS_AT_ONCE = 1000;
     private static final Logger log = LoggerFactory.getLogger(Sender.class);
@@ -42,8 +41,8 @@ public class Sender {
     private volatile boolean closing;
 
     /**
-     * 200 sends at once. A host that already has 75 gets no more claimed, so one that hangs leaves room for the others
-     * and, with claims of 25, none ever has more than 99: under the 100 streams a push service's connection allows.
+     * 200 sends at once. A host with 75 under way gets no more claimed, so a hanging one leaves room for the others and,
+     * with claims of 25, never has more than 99: under the 100 streams a push service's connection allows.
      */
     @Autowired
     Sender(DeliveryRepository deliveries, PhoneRepository phones, PushGateway push, Clock clock) {
@@ -62,15 +61,12 @@ public class Sender {
         this.free = new Semaphore(most);
     }
 
-    /**
-     * Sends everything that is due by the clock, and returns when nothing is ready and every send of this sender has
-     * been answered and recorded. What is to be tried again later stays for a later call.
-     */
+    /** Returns when nothing is ready and every send has been answered and recorded; retries wait for a later call. */
     public synchronized void sendDue() {
         try {
             while (!closing) {
                 while (deliveries.queueDue(clock.instant(), REMINDERS_AT_ONCE) == REMINDERS_AT_ONCE) {}
-                free.acquire(); // waits while every place is taken
+                free.acquire();
                 int room = 1 + free.drainPermits();
                 free.release(room);
                 var busy = sending.entrySet().stream()
@@ -83,18 +79,17 @@ public class Sender {
                     start(delivery);
                 }
                 if (claimed.isEmpty()) {
-                    if (room == most) { // nothing was under way while looking
+                    if (room == most) {
                         return;
                     }
                     report();
-                    // until one more send has ended, which may make room for its host; and at most a second
                     if (free.tryAcquire(room + 1, 1, TimeUnit.SECONDS)) {
                         free.release(room + 1);
                     }
                 }
             }
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt(); // shutting down
+            Thread.currentThread().interrupt();
         } finally {
             report();
         }
@@ -107,9 +102,9 @@ public class Sender {
             try {
                 deliver(delivery);
             } catch (InterruptedException e) {
-                Thread.currentThread().interrupt(); // the claim runs out and it is sent again
+                Thread.currentThread().interrupt();
             } catch (RuntimeException e) {
-                // the same: the claim runs out. The class only, as a message may hold private values
+                // the claim runs out; log the class only, as a message may hold private values
                 failures.merge("error: " + e.getClass().getSimpleName() + " at " + delivery.host(), 1, Integer::sum);
             } finally {
                 sending.computeIfPresent(delivery.host(), (host, count) -> count == 1 ? null : count - 1);
@@ -119,7 +114,6 @@ public class Sender {
     }
 
     private void deliver(Delivery delivery) throws InterruptedException {
-        // looked up now, not with the claim: the reminder, its time and the phone's session may have changed since
         var notification = deliveries.find(delivery, clock.instant()).orElse(null);
         if (notification == null) {
             deliveries.delete(delivery);
@@ -135,7 +129,7 @@ public class Sender {
                 if (phones.deleteGone(delivery.session(), notification.phone().endpoint())) {
                     deliveries.delete(delivery);
                 } else {
-                    deliveries.retry(delivery, clock.instant()); // the phone subscribed anew meanwhile
+                    deliveries.retry(delivery, clock.instant());
                 }
             }
             case RETRY -> {
@@ -170,6 +164,6 @@ public class Sender {
     @PreDestroy
     void close() {
         closing = true;
-        workers.close(); // waits for the sends under way, each at most the push gateway's time limit
+        workers.close();
     }
 }

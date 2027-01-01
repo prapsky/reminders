@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** What reaches the phones, and when. */
 public class SendingSteps {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US);
     private static final DateTimeFormatter CLOCK_TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.US);
@@ -67,7 +66,6 @@ public class SendingSteps {
                 .filteredOn(m -> m.title().equals(title)).hasSize(count));
     }
 
-    /** Due then: nothing a second before, one message at that moment. */
     @Then("the notification for {string} is due at {string} UTC")
     public void isDueAt(String title, String time) {
         var due = LocalDateTime.parse(time, ClockSteps.TIME).toInstant(ZoneOffset.UTC);
@@ -101,29 +99,26 @@ public class SendingSteps {
                 "^" + DAY.format(due) + "\\D+" + CLOCK_TIME.format(due).replace(" ", "\\s") + "$"));
     }
 
-    private List<Phones.Arrival> earlier = List.of(); // what had arrived before the reminder was changed
+    private List<Phones.Arrival> arrivedBeforeChange = List.of();
 
     @Given("{string} has already sent its notification")
     public void hasAlreadySent(String title) {
         phones.connect();
         sender.sendDue();
-        earlier = phones.arrivals(title);
-        assertThat(earlier).hasSize(1);
+        arrivedBeforeChange = phones.arrivals(title);
+        assertThat(arrivedBeforeChange).hasSize(1);
     }
 
-    /** New: on top of the earlier ones, sent now, and with a tag of its own so that it does not replace one. */
     @Then("{int} new notification has been sent for {string}")
     public void soManyNewHaveBeenSent(int count, String title) {
         var all = phones.arrivals(title);
-        assertThat(all).hasSize(earlier.size() + count);
-        assertThat(all.subList(earlier.size(), all.size())).allSatisfy(a -> {
+        assertThat(all).hasSize(arrivedBeforeChange.size() + count);
+        assertThat(all.subList(arrivedBeforeChange.size(), all.size())).allSatisfy(a -> {
             assertThat(a.at()).isEqualTo(phones.now());
-            assertThat(earlier).noneMatch(e -> e.message().tag().equals(a.message().tag()));
+            assertThat(arrivedBeforeChange).noneMatch(e -> e.message().tag().equals(a.message().tag()));
         });
     }
 
-    // The phones were subscribed before the sign-out and the fake push service still takes messages for them, so an
-    // empty list means that nothing was sent.
     @Then("the first phone has been sent no notification for {string}")
     public void theFirstPhoneHasBeenSentNone(String title) {
         assertThat(phones.pushPhones()).hasSize(2);

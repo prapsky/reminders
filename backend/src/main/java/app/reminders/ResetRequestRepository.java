@@ -4,7 +4,6 @@ import java.time.Instant;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The requests for a reset link of the last hour, per network address. */
 @Repository
 class ResetRequestRepository {
     private final JdbcClient db;

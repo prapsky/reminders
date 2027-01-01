@@ -15,12 +15,9 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Tomcat does not limit a JSON body. The body is read here, up to the limit, because a chunked request
- * does not say its length in advance.
- */
+/** Tomcat does not limit a JSON body, and a chunked request does not say its length in advance. */
 class BodyLimitFilter extends OncePerRequestFilter {
-    static final int MAX_BYTES = 64 * 1024; // the largest real body is a reminder, a few kilobytes
+    static final int MAX_BYTES = 64 * 1024;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

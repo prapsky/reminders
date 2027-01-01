@@ -57,7 +57,6 @@ public final class FakePushService {
     private final Map<String, Phone> phones = new ConcurrentHashMap<>();
     private volatile CountDownLatch release = new CountDownLatch(1);
 
-    /** One for the whole test process, on a free port. */
     public static synchronized FakePushService shared() {
         if (shared == null) {
             shared = new FakePushService();
@@ -106,14 +105,12 @@ public final class FakePushService {
         return phone;
     }
 
-    /** Forgets all phones and lets every held request go. */
     public void reset() {
         release.countDown();
         release = new CountDownLatch(1);
         phones.clear();
     }
 
-    /** One phone's browser subscription, what reached it and how the service answers for it. */
     public final class Phone {
         public final String endpoint;
         public final String p256dh;
@@ -167,7 +164,6 @@ public final class FakePushService {
             meanwhile = action;
         }
 
-        /** The body of PUT /api/phone for this phone. */
         public String subscription() {
             return "{\"endpoint\":\"%s\",\"keys\":{\"p256dh\":\"%s\",\"auth\":\"%s\"}}"
                     .formatted(endpoint, p256dh, auth);
@@ -225,12 +221,12 @@ public final class FakePushService {
         }
     }
 
-    /** What the browser does with the body (RFC 8291), written apart from the sender's side. */
+    /** RFC 8291, written apart from the sender's side. */
     private static byte[] decrypt(Phone phone, byte[] body) throws GeneralSecurityException {
         var in = ByteBuffer.wrap(body);
         var salt = new byte[16];
         in.get(salt);
-        in.getInt(); // record size
+        var recordSize = in.getInt();
         var senderKey = new byte[in.get() & 0xff];
         in.get(senderKey);
         var sealed = new byte[in.remaining()];
@@ -264,7 +260,6 @@ public final class FakePushService {
         return mac.doFinal(data);
     }
 
-    /** A new certificate for localhost and 127.0.0.1, made with the JDK's keytool and thrown away. */
     private static SSLContext selfSigned() throws IOException {
         Path folder = Files.createTempDirectory("fake-push");
         Path store = folder.resolve("fake.p12");

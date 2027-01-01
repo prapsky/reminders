@@ -11,7 +11,6 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.regex.Pattern;
 
-/** The curve of web push: the server's own key pair and a browser's subscription key are points on it. */
 final class P256 {
     static final ECParameterSpec CURVE = curve();
     private static final Pattern BASE64URL = Pattern.compile("[A-Za-z0-9_-]*");

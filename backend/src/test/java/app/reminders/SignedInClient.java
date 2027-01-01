@@ -7,17 +7,16 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 
-/** A visitor who has just created an account, for tests that send requests as that user. */
 record SignedInClient(int port, String sessionCookie) {
-    private static final String TOKEN = "3f1c9a52-6f0e-4a4e-9d55-2f4b8f7d0c11"; // cookie and header only have to match
+    private static final String ANY_TOKEN = "3f1c9a52-6f0e-4a4e-9d55-2f4b8f7d0c11";
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
     static SignedInClient signUp(int port, String email) throws IOException, InterruptedException {
         var response = HTTP.send(
                 HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/account"))
                         .header("Content-Type", "application/json")
-                        .header("Cookie", "XSRF-TOKEN=" + TOKEN)
-                        .header("X-XSRF-TOKEN", TOKEN)
+                        .header("Cookie", "XSRF-TOKEN=" + ANY_TOKEN)
+                        .header("X-XSRF-TOKEN", ANY_TOKEN)
                         .POST(BodyPublishers.ofString("{\"email\":\"" + email + "\",\"password\":\"abcd1234\"}"))
                         .build(),
                 HttpResponse.BodyHandlers.discarding());
@@ -40,8 +39,8 @@ record SignedInClient(int port, String sessionCookie) {
         return HTTP.send(
                 HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                         .header("Content-Type", "application/json")
-                        .header("Cookie", sessionCookie + "; XSRF-TOKEN=" + TOKEN)
-                        .header("X-XSRF-TOKEN", TOKEN)
+                        .header("Cookie", sessionCookie + "; XSRF-TOKEN=" + ANY_TOKEN)
+                        .header("X-XSRF-TOKEN", ANY_TOKEN)
                         .POST(BodyPublishers.ofString(json))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -50,8 +49,8 @@ record SignedInClient(int port, String sessionCookie) {
     HttpResponse<String> delete(String path) throws IOException, InterruptedException {
         return HTTP.send(
                 HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                        .header("Cookie", sessionCookie + "; XSRF-TOKEN=" + TOKEN)
-                        .header("X-XSRF-TOKEN", TOKEN)
+                        .header("Cookie", sessionCookie + "; XSRF-TOKEN=" + ANY_TOKEN)
+                        .header("X-XSRF-TOKEN", ANY_TOKEN)
                         .DELETE()
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -61,8 +60,8 @@ record SignedInClient(int port, String sessionCookie) {
         return HTTP.send(
                 HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                         .header("Content-Type", "application/json")
-                        .header("Cookie", sessionCookie + "; XSRF-TOKEN=" + TOKEN)
-                        .header("X-XSRF-TOKEN", TOKEN)
+                        .header("Cookie", sessionCookie + "; XSRF-TOKEN=" + ANY_TOKEN)
+                        .header("X-XSRF-TOKEN", ANY_TOKEN)
                         .PUT(BodyPublishers.ofString(json))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());

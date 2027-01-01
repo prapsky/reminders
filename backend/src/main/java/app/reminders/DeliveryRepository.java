@@ -8,7 +8,6 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The notifications still to send. Every method is one statement, so none holds a lock after it returns. */
 @Repository
 class DeliveryRepository {
     private static final RowMapper<Delivery> TO_DELIVERY = (rs, rowNum) -> new Delivery(

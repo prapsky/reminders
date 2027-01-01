@@ -17,10 +17,7 @@ record PhoneRequest(String endpoint, Keys keys) {
         return "PhoneRequest"; // the endpoint is a secret too
     }
 
-    private static final int MAX_ENDPOINT = 2048; // real ones have a few hundred characters
-    /**
-     * @throws ApiException naming every invalid field
-     */
+    private static final int MAX_ENDPOINT = 2048;
     PushSubscription toInput(PushSettings settings) {
         var fields = new LinkedHashMap<String, String>();
         String address = text(fields, "endpoint", endpoint);
@@ -43,7 +40,6 @@ record PhoneRequest(String endpoint, Keys keys) {
         return new PushSubscription(address, p256dh, auth);
     }
 
-    /** Without outer spaces; "", with the field named, when not sent. */
     private static String text(Map<String, String> fields, String field, String raw) {
         String text = raw == null ? "" : raw.strip();
         if (text.isEmpty()) {

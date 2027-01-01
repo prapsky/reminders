@@ -17,7 +17,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** The short result of a feature run. Undefined, pending and skipped are never counted as passed. */
 public class Summary implements ConcurrentEventListener {
     static Summary last;
     int ran;
@@ -58,7 +57,6 @@ public class Summary implements ConcurrentEventListener {
         }
     }
 
-    /** Called last, after everything has shut down, so that the output ends with it. */
     void print() {
         System.out.println();
         failed.forEach(name -> System.out.println("failed: " + name));
@@ -71,7 +69,6 @@ public class Summary implements ConcurrentEventListener {
         }
     }
 
-    /** Scenarios with this tag that did not run, each outline once. */
     private Set<String> leftOut(String tag) {
         try (var envelopes = GherkinParser.builder().build().parse(Path.of(feature))) {
             var names = new LinkedHashSet<String>();

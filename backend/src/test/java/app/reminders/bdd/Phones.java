@@ -18,10 +18,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.core.env.Environment;
 
-/**
- * The people and phones of one scenario, and its time. Steps take this class in their constructor. A phone is a fresh
- * browser context in the installed Google Chrome: own cookies, phone size, own time zone.
- */
+/** The people, phones and time of one scenario. A phone is a fresh browser context in the installed Google Chrome. */
 public class Phones {
     private static Playwright playwright;
     private static Browser browser;
@@ -29,11 +26,9 @@ public class Phones {
     private final TestClock clock;
     private final Environment environment;
     private final List<BrowserContext> contexts = new ArrayList<>();
-    // the site, open on each named person's phone
     private final Map<String, Page> sites = new LinkedHashMap<>();
     private Page latest;
-    private final List<Page> allowed = new ArrayList<>(); // sites on which notifications were allowed
-    // and the phone on the fake push service that each of them got
+    private final List<Page> allowed = new ArrayList<>();
     private final Map<Page, FakePushService.Phone> connected = new LinkedHashMap<>();
     private final List<Arrival> arrivals = new CopyOnWriteArrayList<>();
     private ZoneId zone;
@@ -60,23 +55,21 @@ public class Phones {
                 .setDeviceScaleFactor(3)
                 .setIsMobile(true)
                 .setHasTouch(true)
-                .setLocale("en-US") // not the language of the computer that runs the test
+                .setLocale("en-US")
                 .setTimezoneId(phoneZone.getId()));
         context.clock().setFixedTime(clock.millis()); // Date stands still like the server, timers still run
         contexts.add(context);
         return context;
     }
 
-    /** This person's new phone with the site open and loaded. */
     Page open(String name, ZoneId phoneZone) {
         latest = newPhone(phoneZone).newPage();
         latest.navigate("/");
-        waitForSignInPage(latest); // loaded, so the CSRF cookie is there
+        waitForSignInPage(latest);
         sites.put(name, latest);
         return latest;
     }
 
-    /** This person closes the site and opens it again on the same phone: same cookies, nothing else left. */
     void reopen(String name) {
         var context = of(name).context();
         of(name).close();
@@ -85,21 +78,15 @@ public class Phones {
         sites.put(name, latest);
     }
 
-    /** A new phone has no session, so the loaded site shows the sign-in page. */
     static void waitForSignInPage(Page site) {
         site.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign in")).waitFor();
     }
 
-    /** The permission the browser itself holds; the phone on the push service follows at {@link #connect()}. */
     void allow(Page site) {
         site.context().grantPermissions(List.of("notifications"));
         allowed.add(site);
     }
 
-    /**
-     * Stands in for the subscription the site makes on a real phone: every site that allowed notifications gets a phone
-     * on the fake push service. Not at once, because "is warned that it will not notify" needs none to be stored.
-     */
     void connect() {
         for (var site : allowed) {
             connected.computeIfAbsent(site, s -> {
@@ -110,19 +97,16 @@ public class Phones {
         }
     }
 
-    /** The fake phones of this scenario, in the order notifications were allowed. */
     List<FakePushService.Phone> pushPhones() {
         return List.copyOf(connected.values());
     }
 
-    /** What reached any phone under this title, with the server's time when it did. */
     List<Arrival> arrivals(String title) {
         return arrivals.stream().filter(a -> a.message().title().equals(title)).toList();
     }
 
     record Arrival(FakePushService.Phone phone, FakePushService.Message message, Instant at) {}
 
-    /** The same phone, now in another time zone: its cookies and what it allowed stay. */
     void move(String name, ZoneId newZone) {
         var old = of(name);
         var site = newPhone(newZone, old.context().storageState()).newPage();
@@ -140,10 +124,6 @@ public class Phones {
         latest = site;
     }
 
-    /**
-     * Gives this signed-in site's session a phone on the fake push service, as PUT /api/phone from that browser does.
-     * What it is sent: {@code received()} of the result.
-     */
     FakePushService.Phone allowNotifications(Page site) {
         var phone = FakePushService.shared().newPhone();
         var reply = AccountSteps.api(site, "PUT", "/api/phone",
@@ -154,7 +134,6 @@ public class Phones {
         return phone;
     }
 
-    /** The site on this person's phone. */
     Page of(String name) {
         var site = sites.get(name);
         if (site == null) {
@@ -163,7 +142,6 @@ public class Phones {
         return site;
     }
 
-    /** "That phone": the one opened last. */
     Page latest() {
         return latest;
     }
@@ -174,7 +152,6 @@ public class Phones {
         contexts.forEach(c -> c.clock().setFixedTime(instant.toEpochMilli()));
     }
 
-    /** The time of server and phones. */
     Instant now() {
         return clock.instant();
     }

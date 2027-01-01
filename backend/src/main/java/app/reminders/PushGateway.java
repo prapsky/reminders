@@ -2,7 +2,6 @@ package app.reminders;
 
 import java.time.Duration;
 
-/** What the sender needs of a push service. */
 interface PushGateway {
     /** {@code kind} says what happened without naming the phone; {@code retryAfter} is zero when not asked for. */
     record Reply(PushOutcome outcome, String kind, Duration retryAfter) {

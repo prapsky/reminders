@@ -14,7 +14,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** GET /api/account and /api/session. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SessionTest {
     @LocalServerPort
@@ -72,7 +71,6 @@ class SessionTest {
         var signedIn = signIn("  DEWI@example.com ", "abcd1234");
 
         assertThat(signedIn.statusCode()).isEqualTo(200);
-        // the address as it was at sign-up
         assertThat(signedIn.body()).isEqualTo("{\"email\":\"dewi@example.com\"}");
         String session = session(signedIn);
         var account = send("GET", "/api/account", null, session);
@@ -112,7 +110,6 @@ class SessionTest {
                 .isEqualTo("{\"error\":\"invalid_input\",\"fields\":{\"email\":\"missing\",\"password\":\"missing\"}}");
         assertThat(signIn("dewi", "a".repeat(73)).body())
                 .isEqualTo("{\"error\":\"invalid_input\",\"fields\":{\"email\":\"not_valid\",\"password\":\"too_long\"}}");
-        // a short password is only a wrong one
         assertThat(signIn("dewi@example.com", "abc").statusCode()).isEqualTo(401);
     }
 
@@ -135,7 +132,6 @@ class SessionTest {
 
         assertThat(ani).isNotEqualTo(dewi);
         assertThat(send("GET", "/api/account", null, dewi).statusCode()).isEqualTo(401);
-        // a later ticket ties a phone to the session row: Ani must not inherit Dewi's
         assertThat(db.sql("SELECT principal_name FROM spring_session").query(String.class).list())
                 .containsExactlyInAnyOrder("2", "2");
     }
@@ -148,7 +144,6 @@ class SessionTest {
 
         var visit = send("GET", "/api/account", null, session);
 
-        // the cookie is sent again, so it too lasts 400 days from this visit
         assertThat(setCookie(visit)).startsWith(session + ";")
                 .contains("Max-Age=34560000").contains("HttpOnly").contains("SameSite=Lax");
 

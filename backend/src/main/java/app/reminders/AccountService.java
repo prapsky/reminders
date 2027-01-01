@@ -42,7 +42,7 @@ class AccountService implements AccountUseCase {
         return !users.findPasswordVersion(userId).equals(Optional.of(passwordVersion));
     }
 
-    /** The locks come first, in the order others take them; the sessions before the user, as signing out does. */
+    /** Locks in the order others take them, and the sessions before the user as signing out does. */
     @Override
     @Transactional
     public void delete(long userId) {

@@ -8,14 +8,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Component;
 
-/** The one place that signs a user in: a new session, then the user into it. */
 @Component
 class SignIn {
     private final HttpSessionSecurityContextRepository sessions = new HttpSessionSecurityContextRepository();
 
     void signIn(long userId, int passwordVersion, HttpServletRequest request, HttpServletResponse response) {
-        // a new session, not only a new id: an id planted before sign-in is worth nothing, and what
-        // is tied to the old session (a phone) ends with it instead of passing to this user
+        // not just a new id: a planted id is worth nothing, and a phone tied to the old session ends with it
         var old = request.getSession(false);
         if (old != null) {
             old.invalidate();

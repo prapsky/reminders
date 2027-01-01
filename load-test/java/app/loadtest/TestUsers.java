@@ -14,13 +14,12 @@ final class TestUsers {
     private static final String DOMAIN = "@load.example.test";
     private static final String OWN = "email LIKE 'load-%" + DOMAIN + "'";
 
-    /** Reads only. @throws IllegalStateException when the database holds a user the load test did not make */
     static void requireNoOthers(Connection db) throws SQLException {
         try (var statement = db.createStatement()) {
             var table = statement.executeQuery("SELECT to_regclass('users') IS NOT NULL");
             table.next();
             if (!table.getBoolean(1)) {
-                return; // a new database
+                return;
             }
             var others = statement.executeQuery("SELECT EXISTS (SELECT 1 FROM users WHERE NOT (" + OWN + "))");
             others.next();
@@ -31,10 +30,7 @@ final class TestUsers {
         }
     }
 
-    /**
-     * Replaces the load test's rows with {@code count} users, each with a session, a phone of the fake service and a
-     * reminder due at {@code due}, in one transaction: the application sees all of them or none.
-     */
+    /** One transaction, so that the running application sees all the rows or none. */
     static List<FakePushService.Phone> fill(Connection db, FakePushService push, int count, Instant due)
             throws SQLException {
         requireNoOthers(db);
@@ -46,7 +42,6 @@ final class TestUsers {
                     + OWN + ")");
             statement.execute("DELETE FROM users WHERE " + OWN);
             try (var users = db.prepareStatement("INSERT INTO users (email, password_hash) "
-                    // not a hash of anything: nobody can sign in as one of these users
                     + "SELECT 'load-' || n || ?, 'no-password' FROM generate_series(1, ?) n")) {
                 users.setString(1, DOMAIN);
                 users.setInt(2, count);

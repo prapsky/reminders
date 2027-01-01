@@ -24,7 +24,7 @@ public class RunFeatures {
     public static void main(String[] args) throws IOException {
         requireBuiltSite();
         if (System.getProperty("logging.level.root") == null) {
-            System.setProperty("logging.level.root", "warn"); // keep the result readable
+            System.setProperty("logging.level.root", "warn");
         }
         // PostgreSQL starts before Spring applies that level
         if (LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME) instanceof ch.qos.logback.classic.Logger root) {
@@ -65,7 +65,6 @@ public class RunFeatures {
         System.exit(summary.notPassed > 0 || !outside.isEmpty() ? 1 : 0);
     }
 
-    /** Once, up front: without the site every page scenario would fail on its own. */
     private static void requireBuiltSite() throws IOException {
         Path built = Path.of("../frontend/dist/index.html");
         try (var inApp = RunFeatures.class.getResourceAsStream("/static/index.html")) {

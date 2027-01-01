@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class AccountController {
-    /** The body as sent. */
+
+    private static final int NEW_ACCOUNT_PASSWORD_VERSION = 0;
     record SignUpRequest(String email, String password) {
-        /** @throws ApiException naming every invalid field */
         Credentials toInput() {
             var credentials = new Credentials(email, password);
             var fields = credentials.invalidSignUpFields();
@@ -45,7 +45,6 @@ class AccountController {
         this.cookies = cookies;
     }
 
-    /** The site calls this at every start, so the cookie is renewed here: it lasts 400 days from the last visit. */
     @GetMapping("/api/account")
     Account get(
             @AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user,
@@ -60,7 +59,7 @@ class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     Account create(@RequestBody SignUpRequest body, HttpServletRequest request, HttpServletResponse response) {
         Credentials credentials = body.toInput();
-        signIn.signIn(accounts.signUp(credentials), 0, request, response); // a new account has version 0
+        signIn.signIn(accounts.signUp(credentials), NEW_ACCOUNT_PASSWORD_VERSION, request, response);
         return new Account(credentials.email());
     }
 
@@ -68,6 +67,6 @@ class AccountController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user, HttpServletRequest request) {
         accounts.delete(user.id());
-        request.getSession().invalidate(); // as signing out does: the cookie goes
+        request.getSession().invalidate();
     }
 }

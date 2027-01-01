@@ -10,11 +10,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The field rules of PRD section 4 and the conversion to a moment. */
 class ReminderRequestTest {
-    private static final Instant NOW = Instant.parse("2027-01-10T01:00:00Z"); // 08:00 in Jakarta
-    private static final String KEY = "\uD83D\uDD11"; // one code point, two UTF-16 units
-    /** No-break, figure, narrow no-break and ideographic space, among ordinary ones. */
+    private static final Instant NOW = Instant.parse("2027-01-10T01:00:00Z");
+    private static final String KEY = "\uD83D\uDD11";
     private static final String SPACES = " \t\n\u00A0\u2007\u202F\u3000 ";
 
     private static ReminderRequest request(String title, String description) {
@@ -95,7 +93,6 @@ class ReminderRequestTest {
         assertThat(refusal(new ReminderRequest("t", null, "2027-01-10", "08:00", "Asia/Jakarta")))
                 .isEqualTo(Map.of("date", "in_past"));
         assertThat(at("2027-01-10", "08:01", "Asia/Jakarta").dueAt()).isEqualTo("2027-01-10T01:01:00Z");
-        // a nanosecond before the minute it is still to come, a nanosecond after it is not
         var request = new ReminderRequest("t", null, "2027-01-10", "08:01", "Asia/Jakarta");
         Instant due = Instant.parse("2027-01-10T01:01:00Z");
         assertThat(request.toInput(due.minusNanos(1)).dueAt()).isEqualTo(due);
@@ -118,9 +115,8 @@ class ReminderRequestTest {
 
     @Test
     void aSkippedTimeMovesLaterAndARepeatedTimeMeansTheFirst() {
-        // PLAN.md decision 13. Berlin jumps from 02:00 to 03:00 on 28 March and falls back on 31 October 2027.
-        assertThat(at("2027-03-28", "02:30", "Europe/Berlin").dueAt()).isEqualTo("2027-03-28T01:30:00Z"); // 03:30
-        assertThat(at("2027-10-31", "02:30", "Europe/Berlin").dueAt()).isEqualTo("2027-10-31T00:30:00Z"); // +02:00
+        assertThat(at("2027-03-28", "02:30", "Europe/Berlin").dueAt()).isEqualTo("2027-03-28T01:30:00Z");
+        assertThat(at("2027-10-31", "02:30", "Europe/Berlin").dueAt()).isEqualTo("2027-10-31T00:30:00Z");
     }
 
     @Test

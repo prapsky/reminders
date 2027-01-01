@@ -26,7 +26,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** The wait after failed sign-ins (PLAN.md decision 9): 5 per email and address, 50 per address, 15 minutes. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SignInLimitTest {
     @LocalServerPort
@@ -38,7 +37,6 @@ class SignInLimitTest {
     @MockitoBean
     Clock clock;
 
-    // cheap hashes: hundreds of attempts, and the cost changes no limit. PasswordCostTest proves the real one.
     @TestBean
     PasswordEncoder passwords;
 
@@ -88,21 +86,19 @@ class SignInLimitTest {
         }
     }
 
-    /** The same for an address with an account and one without. */
     @ParameterizedTest
     @ValueSource(strings = {"dewi@example.com", "nobody@example.com"})
     void afterFiveFailuresEvenTheRightPasswordWaits15Minutes(String email) throws Exception {
         signUp("dewi@example.com");
         fail(email, 4);
         after(Duration.ofMinutes(14));
-        fail(email.toUpperCase(), 1); // capitals do not give a new count
+        fail(email.toUpperCase(), 1);
 
         var refused = signIn(email, "abcd1234");
 
         assertThat(refused.statusCode()).isEqualTo(429);
         assertThat(refused.body()).isEqualTo("{\"error\":\"too_many_attempts\",\"fields\":{}}");
         assertThat(refused.headers().firstValue("retry-after")).hasValue("900");
-        // asking again does not make the wait longer; 15 minutes from the fifth failure
         after(Duration.ofMinutes(29).minusMillis(500));
         assertThat(signIn(email, "abcd1234").headers().firstValue("retry-after")).hasValue("1");
         after(Duration.ofMinutes(29));
@@ -117,7 +113,6 @@ class SignInLimitTest {
 
         fail("dewi@example.com", 5);
 
-        // and their rows are gone: only Dewi's and the address's
         assertThat(db.sql("SELECT count(*) FROM sign_in_failures").query(Long.class).single()).isEqualTo(2);
     }
 
@@ -136,9 +131,9 @@ class SignInLimitTest {
         for (int i = 0; i < 9; i++) {
             fail("guess" + i + "@example.com", 5);
         }
-        fail("guess9@example.com", 4); // 49
-        assertThat(status("dewi@example.com", "abcd1234")).isEqualTo(200); // a success is not a failure
-        fail("guess10@example.com", 1); // 50
+        fail("guess9@example.com", 4);
+        assertThat(status("dewi@example.com", "abcd1234")).isEqualTo(200);
+        fail("guess10@example.com", 1);
 
         assertThat(status("dewi@example.com", "abcd1234")).isEqualTo(429);
         assertThat(status("other@example.com", "wrong-password")).isEqualTo(429);

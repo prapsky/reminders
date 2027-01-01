@@ -22,7 +22,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-/** The reminders table and its repository, on PostgreSQL. */
 @SpringBootTest
 class ReminderRepositoryTest {
     @Autowired
@@ -84,7 +83,7 @@ class ReminderRepositoryTest {
 
     @Test
     void theLongestTextsFitAlsoOutsideTheBasicPlane() {
-        String key = "\uD83D\uDD11"; // one code point, two UTF-16 units
+        String key = "\uD83D\uDD11";
 
         insert(ani, key.repeat(100), key.repeat(1000));
 
@@ -119,7 +118,6 @@ class ReminderRepositoryTest {
         insert(ani, "Pay rent", null);
         doAnswer(call -> {
                     Object total = call.callRealMethod();
-                    // on another connection, committed before the page is read
                     CompletableFuture.runAsync(() -> insert(ani, "Added meanwhile", null)).join();
                     return total;
                 })

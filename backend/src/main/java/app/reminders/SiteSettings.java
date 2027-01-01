@@ -13,7 +13,6 @@ import org.springframework.core.env.Environment;
 record SiteSettings(String url) {
     private static final List<String> THIS_COMPUTER = List.of("localhost", "127.0.0.1", "[::1]");
 
-    /** @throws IllegalStateException saying what to set; it never repeats the value */
     static SiteSettings from(Environment environment) {
         String value = environment.getProperty("reminders.site.url", "").strip();
         if (value.isEmpty()) {
@@ -31,8 +30,7 @@ record SiteSettings(String url) {
                     && (uri.getRawPath().isEmpty() || uri.getRawPath().equals("/"))) {
                 return new SiteSettings(scheme + "://" + uri.getRawAuthority());
             }
-        } catch (URISyntaxException e) {
-            // refused below: its message would repeat the value
+        } catch (URISyntaxException refusedBelow) {
         }
         throw new IllegalStateException("REMINDERS_SITE_URL must be the site's address, such as "
                 + "https://reminders.example.com, without a path; http only for localhost");

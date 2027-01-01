@@ -10,7 +10,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
-/** Steps of runner-check/runner.feature only: they test the runner, not the product. */
 public class RunnerCheckSteps {
     private final Phones phones;
     private final Clock serverClock;

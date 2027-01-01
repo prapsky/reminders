@@ -7,10 +7,8 @@ import java.time.ZoneOffset;
 import java.util.Map;
 
 /**
- * Takes up to {@code limit} reminders that have come due and, in the same statement, writes a delivery for each phone
- * their user has at this moment, and marks the moment as handled. Another sender skips the reminders locked here.
- * The sessions are locked, so that one that ends meanwhile is passed over instead of failing the foreign key.
- * Returns how many reminders it took.
+ * One statement: writes the deliveries and marks the moment handled. Reminders locked here are skipped by another
+ * sender. The sessions are locked, so that one that ends meanwhile does not fail the foreign key.
  */
 record QueueDueQuery(Instant now, int limit) {
     Query build() {

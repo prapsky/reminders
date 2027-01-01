@@ -21,7 +21,6 @@ class PhoneController {
         this.phones = phones;
     }
 
-    /** Remembers the browser of this session, to be notified while the session lasts. */
     @PutMapping("/api/phone")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void save(
@@ -32,7 +31,6 @@ class PhoneController {
         phones.save(request.getSession().getId(), phone);
     }
 
-    /** What the browser takes as applicationServerKey when it subscribes. */
     @GetMapping("/api/push-key")
     PushKey pushKey(@AuthenticationPrincipal(errorOnInvalidType = true) CurrentUser user) {
         return new PushKey(settings.publicKey());

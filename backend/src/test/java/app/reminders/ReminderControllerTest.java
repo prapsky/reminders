@@ -25,7 +25,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** The controller behind real security, with fakes in place of the use cases. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ReminderControllerTest {
     @LocalServerPort
@@ -41,13 +40,13 @@ class ReminderControllerTest {
     ReminderUseCase reminders;
 
     @TestBean
-    PasswordEncoder passwords; // every case creates an account; PasswordCostTest proves the real cost
+    PasswordEncoder passwords;
 
     static PasswordEncoder passwords() {
         return new BCryptPasswordEncoder(4);
     }
 
-    private SignedInClient ani; // user 1
+    private SignedInClient ani;
 
     @BeforeEach
     void signUp() throws Exception {
@@ -166,7 +165,6 @@ class ReminderControllerTest {
         verifyNoInteractions(reminders);
     }
 
-    /** It is no field of a change, so whatever is sent there is ignored like any unknown field. */
     @ParameterizedTest
     @ValueSource(strings = {"\"abc\"", "{}", "\"" + REQUEST_ID + "\""})
     void aChangeDoesNotReadARequestId(String json) throws Exception {

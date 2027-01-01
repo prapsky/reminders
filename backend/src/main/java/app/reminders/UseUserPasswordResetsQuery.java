@@ -4,7 +4,6 @@ import static app.reminders.PasswordResetTable.*;
 
 import java.util.Map;
 
-/** Stops every link of the user. */
 record UseUserPasswordResetsQuery(long userId) {
     Query build() {
         return new Query(

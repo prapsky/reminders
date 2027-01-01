@@ -17,7 +17,7 @@ class PhoneRequestTest {
             "*.notify.windows.com", "localhost:8443");
     private static final PushSettings SETTINGS = new PushSettings("", "", "", HOSTS);
     private static final String ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc:DEF-1_2";
-    private static final String P256DH = TestPushKeys.generate().publicKey(); // a browser's is such a point too
+    private static final String P256DH = TestPushKeys.generate().publicKey();
     private static final String AUTH = text(new byte[16]);
 
     private static Map<String, String> fields(String endpoint, String p256dh, String auth) {
@@ -45,27 +45,21 @@ class PhoneRequestTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        // scheme
         "http://fcm.googleapis.com/a", "HTTPS://fcm.googleapis.com/a", "ftp://fcm.googleapis.com/a",
         "fcm.googleapis.com/a", "//fcm.googleapis.com/a", "https:/fcm.googleapis.com/a",
-        // host
         "https://example.com/a", "https://evilpush.apple.com/a", "https://push.apple.com/a",
         "https://.push.apple.com/a", "https://a..push.apple.com/a", "https://notify.windows.com/a",
         "https://fcm.googleapis.com.evil.com/a", "https://xfcm.googleapis.com/a", "https://fcm.googleapis.com./a",
         "https://127.0.0.1/a", "https://169.254.169.254/a", "https://[::1]/a", "https://localhost/a",
-        // user info, port
         "https://user@fcm.googleapis.com/a", "https://fcm.googleapis.com@evil.com/a",
         "https://evil.com@fcm.googleapis.com/a", "https://fcm.googleapis.com:8443/a",
         "https://fcm.googleapis.com:80/a", "https://fcm.googleapis.com:/a", "https://localhost:8444/a",
-        // what two parsers could read differently
         "https://evil.com\\@fcm.googleapis.com/a", "https://fcm.googleapis.com\\.evil.com/a",
         "https://fcm.googleapis.com%2eevil.com/a", "https://fcm.googleapis.com?@evil.com/a",
         "https://evil.com#@fcm.googleapis.com/a", "https://fcm.googleapis.com/a#b", "https://fcm.googleapis.com/a b",
         "https://fcm.googleapis.com/a\tb", "https://fcm.googleapis.com/a\u0000", "https://fcm.googleapis.com/é",
         "https://fcm.googleapis\u3002com/a", "https://fcm.googleapis.com/a\\b",
-        // not a URL, or none that Java takes
         "https://fcm.googleapis.com/a%zz", "https://fcm.googleapis.com/a|b", "https://",
-        // no path
         "https://fcm.googleapis.com"
     })
     void anyOtherEndpointIsNotValid(String endpoint) {
@@ -101,7 +95,7 @@ class PhoneRequestTest {
         byte[] zero = new byte[65];
         zero[0] = 4;
         byte[] large = point.clone();
-        java.util.Arrays.fill(large, 1, 33, (byte) 0xff); // x above the field
+        java.util.Arrays.fill(large, 1, 33, (byte) 0xff);
 
         for (var bad : List.of(
                 text(offCurve), text(compressedForm), text(zero), text(large), text(new byte[64]), P256DH + "=",

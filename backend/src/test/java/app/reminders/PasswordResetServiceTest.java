@@ -92,7 +92,7 @@ class PasswordResetServiceTest {
         var order = inOrder(users, links, transactions, mailer);
         order.verify(users).lock(7);
         order.verify(links).create(hash.capture(), eq(7L), eq(NOW), eq(UNTIL), eq(3));
-        order.verify(transactions).commit(any()); // the mail server is not called inside the transaction
+        order.verify(transactions).commit(any());
         order.verify(mailer).send(eq("dewi@example.com"), eq("Set a new password"), text.capture());
         String start = "https://reminders.example.com/reset-password#token=";
         String token = text.getValue().lines().filter(line -> line.startsWith(start)).findFirst().orElseThrow()
@@ -135,7 +135,7 @@ class PasswordResetServiceTest {
         service.reset("token", "new password");
 
         var order = inOrder(passwords, transactions, users, sessions, reminders, links, failures);
-        order.verify(passwords).encode("new password"); // not while the locks are held
+        order.verify(passwords).encode("new password");
         order.verify(transactions).getTransaction(any());
         order.verify(users).lock(7);
         order.verify(reminders).lockAll(7);

@@ -29,7 +29,7 @@ import org.springframework.stereotype.Component;
 /** One notification to one push service. The address came from a browser, so it is checked again before it is called. */
 @Component
 class PushClient implements PushGateway {
-    private static final int MAX_REPLY = 16 * 1024; // only the status is used
+    private static final int MAX_REPLY = 16 * 1024;
     private static final String TTL = String.valueOf(Duration.ofDays(28).toSeconds());
 
     private final HttpClient http;
@@ -94,7 +94,6 @@ class PushClient implements PushGateway {
             return new Reply(PushOutcome.LATER, "no answer in time");
         } catch (ExecutionException e) {
             var cause = e.getCause();
-            // the class only: a message may hold the address
             return new Reply(PushOutcome.LATER,
                     (cause instanceof IOException ? "connection: " : "error: ") + cause.getClass().getSimpleName());
         } finally {
@@ -120,7 +119,6 @@ class PushClient implements PushGateway {
         };
     }
 
-    /** Seconds or a date; zero when it is neither. */
     private Duration wait(String retryAfter) {
         String value = retryAfter.strip();
         if (value.matches("[0-9]{1,9}")) {
@@ -145,7 +143,6 @@ class PushClient implements PushGateway {
                 || address.isSiteLocalAddress() || address.isMulticastAddress();
     }
 
-    /** Reads the reply's body away, and stops at {@link #MAX_REPLY} bytes. */
     private static final class Discard implements HttpResponse.BodySubscriber<Void> {
         private final CompletableFuture<Void> done = new CompletableFuture<>();
         private Flow.Subscription subscription;

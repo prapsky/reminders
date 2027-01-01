@@ -34,7 +34,6 @@ final class WebPush {
 
     private WebPush() {}
 
-    /** The JSON of the contract. A description too long to fit is cut, at a whole character, and ends in "…". */
     static byte[] message(String title, String description, String tag) {
         String body = description;
         while (true) {
@@ -54,7 +53,6 @@ final class WebPush {
         }
     }
 
-    /** A request body for this browser, with a new key pair and salt, as every message needs. */
     static byte[] encrypt(byte[] message, String p256dh, String auth) throws GeneralSecurityException {
         var generator = KeyPairGenerator.getInstance("EC");
         generator.initialize(new ECGenParameterSpec("secp256r1"));
@@ -92,7 +90,6 @@ final class WebPush {
                 .array();
     }
 
-    /** The Authorization header: a token for this push service, signed with the server's key. */
     static String authorization(String audience, PushSettings settings, Instant now)
             throws GeneralSecurityException {
         var claims = Map.of("aud", audience, "exp", now.plusSeconds(12 * 3600).getEpochSecond(),

@@ -7,9 +7,8 @@ import java.time.ZoneOffset;
 import java.util.Map;
 
 /**
- * Counts one more attempt, unless the count is at the limit already (no row is hit). The count lasts until
- * {@code until} from its first attempt, and again from the one that reaches the limit. One statement, so that
- * attempts at the same moment queue on the row.
+ * No row is hit at the limit. The count lasts until {@code until} from its first attempt, and again from the one
+ * that reaches the limit. One statement, so that attempts at the same moment queue on the row.
  */
 record CountSignInAttemptQuery(String address, String email, int limit, Instant now, Instant until) {
     Query build() {

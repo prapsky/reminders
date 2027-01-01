@@ -6,10 +6,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
 
-/**
- * Stores a link, unless the user has {@code limit} links that have not expired. Under the lock on the user, so that
- * requests at the same moment are counted one after the other.
- */
+/** No row at {@code limit} unexpired links. Run under the lock on the user, or concurrent requests pass the limit. */
 record InsertPasswordResetQuery(byte[] tokenHash, long userId, Instant now, Instant expiresAt, int limit) {
     Query build() {
         String sql = """

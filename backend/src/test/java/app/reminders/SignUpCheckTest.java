@@ -22,7 +22,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-/** What AccountTest does not cover of POST /api/account. */
 @ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SignUpCheckTest {
@@ -90,7 +89,6 @@ class SignUpCheckTest {
         }
     }
 
-    /** No-break, narrow no-break and ideographic spaces, which String.strip keeps, go like other outer spaces. */
     @Test
     void anEmailIsStrippedOfUnicodeSpacesAtSignUpAndSignInAndThePasswordIsNot() throws Exception {
         String password = "\u00a0abcd1234\u3000";
@@ -111,7 +109,6 @@ class SignUpCheckTest {
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    /** Sign-up refuses it now; whoever already has it keeps the account. */
     @Test
     void anOlderAccountWithAnAddressTheMailerRefusesCanStillSignInAndDeleteItself() throws Exception {
         db.sql("INSERT INTO users (email, password_hash) VALUES ('a..b@example.com', :hash)")
